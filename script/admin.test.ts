@@ -1,7 +1,7 @@
 // The setup of the Sheets, and what the admin panel can do.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { RequestData } from '../shared/api.ts';
-import { SECRETS, clubs, open, people, published, type Event } from './testing/event.ts';
+import { SECRETS, clubs, drawData, open, people, published, type Event } from './testing/event.ts';
 import { createGoogle } from './testing/google.ts';
 
 let event: Event;
@@ -80,6 +80,78 @@ describe('the changes of the panel', () => {
     event = published();
     const { version } = event.as('admin.load', {}).competitors[0]!;
     expect(event.google.request('admin.save', { changes: [{ tab: 'competitors', id: 'X001', version, record: null }], summary: '' }, asAdmin())).toMatchObject({ error: { reason: 'has-bouts' } });
+  });
+});
+
+describe('a cell that somebody typed wrong', () => {
+  const cell = (tab: string, id: string, header: string) => {
+    const [headers, ...rows] = event.google.books.private.tabs()[tab]!;
+    return rows.find((row) => row[0] === id)![headers!.indexOf(header)];
+  };
+
+  it('stays as typed when the rest of its row is saved, until that value itself changes', () => {
+    event = published();
+    event.google.edit('Competidores', 'X001', 'Fecha de nacimiento', '31/2/2014');
+    event.google.edit('Clubes', 'K901', 'Pagado (€)', '80 + 40 Bizum');
+    event.as('admin.draw', { ...drawData(), members: { ...drawData().members } });
+    const { version, ...club } = event.as('admin.load', {}).clubs[0]!;
+    const save = (record: typeof club, seen: string) => event.as('admin.save', { changes: [{ tab: 'clubs', id: 'K901', version: seen, record }], summary: 'Club' });
+    save({ ...club, notes: 'Llamar' }, version);
+    expect(cell('Clubes', 'K901', 'Pagado (€)')).toBe('80 + 40 Bizum');
+    expect(cell('Competidores', 'X001', 'Fecha de nacimiento')).toBe('31/2/2014');
+    expect(event.as('admin.load', {}).issues.map((issue) => issue.value)).toEqual(['80 + 40 Bizum', '31/2/2014']);
+
+    // Undo only brings back what that save changed.
+    event.as('admin.undo', { logId: event.as('admin.log', { limit: 1 }).lines[0]!.id });
+    expect(cell('Clubes', 'K901', 'Pagado (€)')).toBe('80 + 40 Bizum');
+    const back = event.as('admin.load', {}).clubs[0]!;
+    expect(back.notes).toBe('PRIVnotas');
+    save({ ...club, paid: 120 }, back.version);
+    expect(cell('Clubes', 'K901', 'Pagado (€)')).toBe('120');
+  });
+
+  it('is still deleted with the personal values', () => {
+    event = published();
+    event.google.edit('Competidores', 'X001', 'Fecha de nacimiento', '31/2/2014');
+    event.as('admin.archive', {});
+    event.as('admin.erase', { confirmed: true });
+    expect(cell('Competidores', 'X001', 'Fecha de nacimiento')).toBe('');
+  });
+});
+
+describe('a person typed by hand with empty cells', () => {
+  it('can be marked absent and does not stop a draw, but the panel cannot empty or create one like that', () => {
+    event = published();
+    for (const header of ['Apellidos', 'Peso (ID)', 'Club (ID)']) event.google.edit('Competidores', 'X001', header, '');
+    event.as('admin.draw', drawData());
+    const [first, second] = event.as('admin.load', {}).competitors;
+    const send = (id: string, version: string, record: typeof first) => event.google.request('admin.save', { changes: [{ tab: 'competitors', id, version, record: record! }], summary: '' }, asAdmin());
+    expect(send('X001', first!.version, { ...first!, absent: true })).toMatchObject({ ok: true });
+    for (const emptied of [{ surname: '' }, { name: '' }, { weightId: '' }, { clubId: '' }]) {
+      expect(send('X002', second!.version, { ...second!, ...emptied })).toMatchObject({ ok: false });
+      expect(send('', '', { ...second!, id: '', ...emptied })).toMatchObject({ ok: false });
+    }
+  });
+});
+
+describe('opening and closing the registration', () => {
+  it('closes by itself when the draw is published, and can be opened again by hand', () => {
+    event = published();
+    event.as('admin.registration', { open: true });
+    event.as('admin.publish', { published: true });
+    expect(event.as('admin.load', {}).config).toMatchObject({ published: true, registrationOpen: false });
+    expect(event.as('admin.log', { limit: 1 }).lines[0]!.summary).toBe('Sorteo publicado e inscripción cerrada');
+    event.as('admin.registration', { open: true });
+    expect(event.as('admin.load', {}).config.registrationOpen).toBe(true);
+  });
+
+  it('is refused on production while there is test data, which a real club would lock in', () => {
+    event = published({ environment: 'PRODUCTION' });
+    expect(event.google.request('admin.registration', { open: true }, asAdmin())).toMatchObject({ error: { reason: 'test-data' } });
+    event.as('admin.test', { action: 'clear' });
+    event.as('admin.registration', { open: true });
+    // Nor can it come in by the other door.
+    expect(event.google.request('admin.test', { action: 'fill', clubs: [], competitors: [] }, asAdmin())).toMatchObject({ error: { reason: 'registration-open' } });
   });
 });
 

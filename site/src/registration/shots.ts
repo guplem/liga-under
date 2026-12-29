@@ -8,11 +8,11 @@ const listed: Draft = { ...emptyDraft(), step: 'people', mode: 'new', club: { na
 const payment = { clubName: 'Dojang Ejemplo', competitors: 13, total: 260, added: 10, addedAmount: 200, price: 20, account: 'ES00 0000 0000 0000 0000 0000', holder: 'Persona Inventada', concept: 'Dojang Ejemplo' };
 
 const show = (draft: Draft, then?: (page: Page) => Promise<unknown>) => async (page: Page) => {
-  await page.evaluate((text) => localStorage.setItem('liga-under:registration', text), JSON.stringify(draft));
+  await page.evaluate((text) => localStorage.setItem('liga-under:LOCAL:registration', text), JSON.stringify(draft));
   await page.reload();
   await page.waitForFunction(() => !document.querySelector('[aria-busy]'));
   await then?.(page);
-  await page.evaluate(() => localStorage.removeItem('liga-under:registration'));
+  await page.evaluate(() => localStorage.removeItem('liga-under:LOCAL:registration'));
 };
 const shot = (name: string, draft: Draft, then?: (page: Page) => Promise<unknown>) => ({ name: `registration-${name}`, moment: 'registration' as const, path: 'inscripcion/', act: show(draft, then) });
 

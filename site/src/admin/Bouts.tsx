@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { groupBy } from '../../../shared/effective.ts';
 import { fullName, type Bout } from '../../../shared/model.ts';
-import { ENVIRONMENT } from '../env.ts';
+import { storageKey } from '../env.ts';
 import type { BoutPeople } from '../ui/Bout.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { route } from '../ui/route.ts';
@@ -17,8 +17,8 @@ import { ask, message, run, state } from './store.ts';
 
 // ---- the draft ----
 
-// Test and production share one origin, so each one has its own copy. It holds ids and no names.
-const STORE = `liga-under:draw:${ENVIRONMENT}`;
+// It holds ids and no names.
+const STORE = storageKey('draw');
 const kept = signal<Draft | null>((() => { try { return JSON.parse(localStorage.getItem(STORE) ?? 'null') as Draft | null; } catch { return null; } })());
 export const draft = computed<Draft | null>(() => (state.value ? settle(kept.value, state.value) : null));
 export function edit(next: Draft | null): void {

@@ -29,11 +29,12 @@ export const newClub = z.object({
 /** The records that the admin panel can write. `id` '' asks the script for a new one. */
 export const records = {
   weights: z.object({ id, age: z.enum(AGES), sex: z.enum(SEXES), label: line(20), size: z.number().int().min(0).max(5), open: z.boolean() }),
+  // The names, the weight and the club can be empty only in a row that already is: `admin.save` checks it.
   clubs: z.object({
-    id: idOrBlank, name: line(80).pipe(z.string().min(2)), contact: line(80), phone: line(30), email: line(120), paid: z.number().min(0).max(100000),
+    id: idOrBlank, name: line(80), contact: line(80), phone: line(30), email: line(120), paid: z.number().min(0).max(100000),
     notes: line(500), test: z.boolean(), createdAt: line(40),
   }),
-  competitors: newCompetitor.extend({ id: idOrBlank, clubId: id, levelChecked: z.boolean(), leagueId: idOrBlank, absent: z.boolean(), createdAt: line(40), birthDate: z.union([z.literal(''), isoDate]) }),
+  competitors: newCompetitor.extend({ id: idOrBlank, name: line(60), surname: line(80), weightId: idOrBlank, clubId: idOrBlank, levelChecked: z.boolean(), leagueId: idOrBlank, absent: z.boolean(), createdAt: line(40), birthDate: z.union([z.literal(''), isoDate]) }),
   leagues: z.object({
     id, name: line(120), divisions: z.array(id).min(1), age: z.enum(AGES), sex: z.enum(SEXES), level: z.enum(LEVELS), weightLabel: line(60), sizes,
     seed: z.number().int().min(0), tatami: z.number().int().min(1).nullable(), manualOrder: z.array(id),
@@ -129,7 +130,7 @@ export type ErrorCode =
   | 'refused'; // a rule forbids it: `reason` says which
 export type RefusalReason =
   | 'missing-config' | 'not-published' | 'club-has-competitors' | 'has-bouts' | 'has-results' | 'real-data' | 'only-test' | 'changed-after'
-  | 'finalists-unknown' | 'invalid-result' | 'duplicate' | 'closed-weight' | 'wrong-age' | 'needs-declaration' | 'too-few' | 'broken-plan' | 'cannot-undo' | 'bad-config' | 'needs-archive';
+  | 'finalists-unknown' | 'invalid-result' | 'duplicate' | 'closed-weight' | 'wrong-age' | 'needs-declaration' | 'too-few' | 'broken-plan' | 'cannot-undo' | 'bad-config' | 'needs-archive' | 'test-data' | 'registration-open';
 export interface ApiError { code: ErrorCode; reason?: RefusalReason; seconds?: number; current?: PublicBout; details?: string[] }
 export type Answer<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 

@@ -8,7 +8,7 @@
 | Mesas de árbitros | https://triunitystudios.com/liga-under/mesa/ |
 | **Para ensayar**, con gente inventada | https://triunitystudios.com/liga-under/test/ y las mismas páginas detrás |
 
-La página de ensayo lleva una franja amarilla. Todo lo que hagas allí es de mentira: pruébalo todo sin miedo.
+La página de ensayo lleva una franja amarilla. Todo lo que hagas allí es de mentira: pruébalo todo sin miedo. En *Ajustes* hay un botón que la llena de clubes inventados, y otro que la vacía.
 
 ## Antes
 
@@ -23,7 +23,7 @@ La página de ensayo lleva una franja amarilla. Todo lo que hagas allí es de me
    - **Combates:** repásalo. *Guardar el sorteo* no lo enseña a nadie. **Publicar** sí.
 7. **Dos días antes:** pide a Guillem que congele la web, para que nada cambie. Haz un ensayo con los ordenadores del pabellón. **Imprime la lista de cada tatami** (página de mesas, *Imprimir la lista*) y la hoja de los árbitros (en *Día del evento*).
 
-Si después de publicar cambias el sorteo, el panel te dice antes qué combates cambian. Un cambio grande del sorteo no se puede deshacer con un botón.
+Si después de publicar cambias el sorteo, el panel te dice antes qué combates cambian. Un cambio grande del sorteo no se puede deshacer con un botón. Publicar cierra la inscripción: si añades a alguien después, el *Resumen* te avisa de que no tiene liga.
 
 ## Durante
 

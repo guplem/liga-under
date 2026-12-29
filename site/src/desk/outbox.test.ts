@@ -265,3 +265,22 @@ it('a full device keeps the results before the files, and says that something is
   await settle();
   expect(to.log).toEqual(['B1 finished 5-1 4-2', 'B1 files']);
 });
+
+// TEST and production are one origin, so they share the storage of the browser.
+it('never shows or sends on the real desk what a rehearsal left unsent', async () => {
+  const shared = device();
+  const of = async (environment: string) => {
+    vi.resetModules();
+    vi.stubEnv('VITE_ENVIRONMENT', environment);
+    const { createOutbox: make } = await import('./outbox.ts');
+    return make({ storage: shared, send: () => Promise.reject(new Error('offline')) });
+  };
+  const rehearsal = await of('TEST');
+  rehearsal.add({
+    kind: 'save', boutId: 'B1', leagueId: 'L1', number: 1, tatami: 1, isFinal: false, blueId: 'C1', redId: 'C2', version: 'v',
+    status: 'finished', rounds: rounds('3-1', '2-0'), origin: 'manual', stats: null, overwrite: false,
+  });
+  expect((await of('PRODUCTION')).items.value).toEqual([]);
+  expect((await of('TEST')).items.value).toHaveLength(1);
+  vi.unstubAllEnvs();
+});

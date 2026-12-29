@@ -35,6 +35,15 @@ export function load({ store, properties }: Request<'admin.load'>): AdminState {
   };
 }
 
+/** A row typed by hand can have empty cells, and it can still be saved. The panel cannot empty one, or add a row like that. */
+function checkEmptied({ tab, record }: Change, now: Record<string, unknown> | undefined): void {
+  const needed = tab === 'competitors' ? ['name', 'surname', 'weightId', 'clubId'] : tab === 'clubs' ? ['name'] : [];
+  for (const key of needed) {
+    const value = (record as unknown as Record<string, string>)[key]!;
+    if (value.length < (tab === 'clubs' ? 2 : 1) && now?.[key] !== value) throw badRequest(`changes.record.${key}`);
+  }
+}
+
 export const save: Write<'admin.save'> = {
   run({ data, store, properties }, { at }) {
     const edits: Edits = {};
@@ -53,6 +62,7 @@ export const save: Write<'admin.save'> = {
       const now = table.get(id);
       if (!now && version !== '') throw notFound(id);
       if (now && table.version(now) !== version) old.push(id);
+      if (record) checkEmptied(change, now);
       const list = (edits[tab] ??= []);
       if (list.some((edit) => edit.id === id)) throw badRequest('changes.id');
       const createdAt = 'createdAt' in (record ?? {}) ? { createdAt: now?.createdAt ?? at } : {};
@@ -93,6 +103,8 @@ export const setRegistration: Write<'admin.registration'> = {
     const { date, price, account } = tab.config;
     const missing = Object.entries({ date, price, account }).filter(([, value]) => value === '' || value === null).map(([key]) => settingRow(key)!.label);
     if (data.open && missing.length > 0) throw refuse('missing-config', missing);
+    // Once a real club registers, the test data cannot be cleared any more.
+    if (data.open && !isTest() && store.table('clubs').items.some((club) => club.test)) throw refuse('test-data');
     const changes = tab.apply({ registrationOpen: data.open ? 'sí' : 'no' });
     return { who: ADMIN, summary: data.open ? 'Inscripción abierta' : 'Inscripción cerrada', changes, answer: { open: data.open }, undo: false };
   },
@@ -119,8 +131,10 @@ function checkDraw(store: Store): void {
 export const publish: Write<'admin.publish'> = {
   run({ data, store }) {
     if (data.published) checkDraw(store);
-    const changes = store.settings().apply({ published: data.published ? 'sí' : 'no' });
-    return { who: ADMIN, summary: data.published ? 'Sorteo publicado' : 'Sorteo oculto', changes, answer: { published: data.published }, undo: false };
+    // Who registers after the draw has no league, so publishing closes the registration.
+    const changes = store.settings().apply(data.published ? { published: 'sí', registrationOpen: 'no' } : { published: 'no' });
+    const closed = data.published && changes.some((change) => change.id === 'registrationOpen');
+    return { who: ADMIN, summary: closed ? 'Sorteo publicado e inscripción cerrada' : data.published ? 'Sorteo publicado' : 'Sorteo oculto', changes, answer: { published: data.published }, undo: false };
   },
 };
 
@@ -233,6 +247,7 @@ export const testData: Write<'admin.test'> = {
       setProperties(properties, { ARCHIVED_AT: undefined });
       return { who: ADMIN, summary: 'Datos de prueba borrados', changes: [], answer: count, publish: () => false };
     }
+    if (!isTest() && store.config().registrationOpen) throw refuse('registration-open');
     const { clubs: newClubs = [], competitors: people = [] } = data;
     if (newClubs.length === 0 || newClubs.some((club) => !club.test || club.id === '')) throw badRequest('clubs');
     const ids = new Set(newClubs.map((club) => club.id));
@@ -261,7 +276,7 @@ export const erase: Write<'admin.erase'> = {
     // The changes hold what is deleted here, so they stay out of the log.
     const erased = applyEdits(store, {
       clubs: store.table('clubs').items.map((club) => ({ id: club.id, item: { ...club, contact: '', phone: '', email: '' } })),
-      competitors: store.table('competitors').items.map((person) => ({ id: person.id, item: { ...person, birthDate: '', licence: '' } })),
+      competitors: store.table('competitors').items.map((person) => ({ id: person.id, item: { ...person, birthDate: '', licence: '' }, wipe: ['Fecha de nacimiento', 'Licencia'] })),
     }).length;
     store.log().forgetChanges();
     return { who: ADMIN, summary: `Datos personales borrados: ${erased} filas`, changes: [], answer: { erased } };

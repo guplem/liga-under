@@ -25,7 +25,13 @@
 - **[A]** Wrong passwords wait longer each time, up to 20 seconds, and the page tries again by itself. A longer block would let anybody keep the referees out.
 - **[A]** The privacy text of the competitors is `privacidad.html`. `privacy.html` and `terms.html` belong to the deployment app, and Google needs them.
 
+- **[A]** Test and production share one web address, so everything that a browser keeps carries the name of its environment.
+- **[A]** A cell that cannot be read keeps its text until somebody changes it. The panel says which cell it is.
+- **[A]** Publishing closes the registration. A person added later appears in the summary as somebody without a league.
+- **[A]** The real registration does not open while there are invented clubs in it.
+
 ## Work
 
+- **[A]** The trial of each deployment only deletes the invented event that it made. If a person is rehearsing in the test environment, it leaves everything as it was.
 - **[A]** Agents work in one checkout with separate files, not in worktrees: the sandbox of this computer does not allow the second.
 - **[A]** The site of production is built again from its tag in each deployment, because GitHub Pages is one package for both environments. No built file is stored in Git.

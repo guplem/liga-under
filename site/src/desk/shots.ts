@@ -9,8 +9,8 @@ async function open(page: Page, answer: Answer = 'none', stored: Record<string, 
   await page.unroute('**/exec');
   await page.route('**/exec', (route) => (answer === 'none' ? route.abort() : route.fulfill({ json: answer })));
   await page.evaluate((values) => {
-    for (const key of Object.keys(localStorage)) if (key.startsWith('liga-under:desk:')) localStorage.removeItem(key);
-    for (const [key, value] of Object.entries(values)) localStorage.setItem(`liga-under:desk:${key}`, JSON.stringify(value));
+    for (const key of Object.keys(localStorage)) if (key.startsWith('liga-under:LOCAL:desk:')) localStorage.removeItem(key);
+    for (const [key, value] of Object.entries(values)) localStorage.setItem(`liga-under:LOCAL:desk:${key}`, JSON.stringify(value));
   }, stored);
   await page.evaluate(() => { location.hash = ''; });
   await page.reload();
@@ -34,7 +34,7 @@ export const deskShots: { name: string; moment: 'live' | 'registration'; path: s
     await open(page);
     await write(page, '7', '3', '4', '2');
     const current = await page.evaluate(() => {
-      const raw = JSON.parse(localStorage.getItem('liga-under:public:1')!) as { bouts: { tatami: number; status: string }[] };
+      const raw = JSON.parse(localStorage.getItem('liga-under:LOCAL:public:1')!) as { bouts: { tatami: number; status: string }[] };
       return raw.bouts.find((bout) => bout.tatami === 3 && bout.status === 'ongoing')!;
     });
     await page.unroute('**/exec');

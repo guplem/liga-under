@@ -4,8 +4,9 @@ import type { Action, AdminState, Change, RequestData, Responses } from '../../.
 import { resolveEvent } from '../../../shared/effective.ts';
 import type { TabKey } from '../../../shared/tabs.ts';
 import { NoAnswer, ScriptError, callPatiently, newKey } from '../data/script.ts';
+import { storageKey } from '../env.ts';
 
-const TOKEN = 'liga-under:admin';
+const TOKEN = storageKey('admin');
 const saved = (() => { try { return sessionStorage.getItem(TOKEN) ?? ''; } catch { return ''; } })();
 export const token = signal(saved);
 export const state = signal<AdminState | null>(null);

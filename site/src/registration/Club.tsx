@@ -1,8 +1,12 @@
 // Step 1: which club. A known club proves its phone; a new one gives its data.
 import { useEffect, useState } from 'preact/hooks';
 import { newClub, type ClubChoice, type Responses } from '../../../shared/api.ts';
+import type { EventConfig } from '../../../shared/model.ts';
 import { matches, similarClubs } from '../../../shared/text.ts';
+import { sheetReader } from '../data/publicSheet.ts';
 import { callPatiently, ScriptError } from '../data/script.ts';
+import { SHEET_URL } from '../env.ts';
+import { Contact } from '../ui/Contact.tsx';
 import { euros } from '../ui/i18n.ts';
 import { Icon } from '../ui/Icon.tsx';
 import type { Draft, NewClubForm } from './draft.ts';
@@ -56,6 +60,9 @@ function Prove({ club, draft, set, back }: { club: ClubChoice; draft: Draft; set
   const [problem, setProblem] = useState<'' | 'wrong' | 'short' | 'gone' | 'offline'>('');
   const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
+  // The contact of the organiser is in the public data. Without it, the form works the same.
+  const [config, setConfig] = useState<EventConfig | null>(null);
+  useEffect(() => { sheetReader(SHEET_URL).event().then((event) => setConfig(event.config), () => {}); }, []);
   useEffect(() => {
     if (seconds <= 0) return;
     const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
@@ -84,6 +91,7 @@ function Prove({ club, draft, set, back }: { club: ClubChoice; draft: Draft; set
       <h2>{club.name}</h2>
       <Field id="club-proof" label={t.phoneEnds(club.hint)} type="tel" inputMode="tel" autocomplete="tel" value={phone} error={error} onInput={(event) => setPhone(event.currentTarget.value)} />
       {seconds > 0 && <p class="note note--warn" role="status">{t.wait(seconds)}</p>}
+      {(problem || seconds > 0) && config && <p class="row"><Contact config={config} label={t.help} /></p>}
       <div class="row">
         <button type="submit" class="button" disabled={busy || seconds > 0}>{busy ? t.opening : t.open}</button>
         <button type="button" class="link-button" onClick={back}>{t.otherClub}</button>
