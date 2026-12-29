@@ -55,8 +55,8 @@ export async function runTatami(page: Page, options: { bouts: Map<string, Bout>;
     // Somebody can be marked absent in this very moment: then this bout is not fought, and the table goes on.
     const enter = bar.getByRole('button', { name: 'Poner resultado' });
     await expect(enter.or(bar.getByText('No se disputa'))).toBeVisible({ timeout: 15_000 });
-    if (await enter.count() === 0) { done--; continue; }
-    await enter.click();
+    const opened = await enter.click({ timeout: 3000 }).then(() => true, () => false);
+    if (!opened) { done--; continue; }
     const bout = bouts.get(id)!;
     const rounds = randomRounds(bout.kind, random);
     if (csv && done % 3 === 0) {
@@ -78,4 +78,18 @@ export async function correct(page: Page, id: string, rounds: Round[], typed: Ty
   await typeRounds(page, rounds);
   await save(page);
   typed.set(id, { ...typed.get(id)!, rounds });
+}
+
+/** When the page asks, the referee accepts what the organiser did: an absence, or other finalists. True if something was asked. */
+export async function decide(page: Page, typed: Typed): Promise<boolean> {
+  const asked = page.locator('.desk tr', { has: page.getByRole('button', { name: 'Decidir' }) });
+  const some = await asked.count() > 0;
+  while (await asked.count() > 0) {
+    const id = (await asked.first().getAttribute('data-bout'))!;
+    await asked.first().getByRole('button', { name: 'Decidir' }).click();
+    await page.getByRole('button', { name: /Dejar el guardado|No guardar mi resultado/ }).click();
+    await expect(page.locator('.desk')).toBeVisible();
+    typed.delete(id);
+  }
+  return some;
 }

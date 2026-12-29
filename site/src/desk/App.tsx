@@ -69,6 +69,7 @@ function ListView({ bouts, data }: { bouts: PublicBout[]; data: LiveData }) {
 
 function Desk({ data }: { data: LiveData }) {
   const [view, id = ''] = route.value;
+  const open = useRef('');
   const all = useMemo(() => deskBouts({ bouts: data.bouts, leagues: [...data.leagues.values()], competitors: [...data.competitors.values()] }, outbox.items.value, outbox.answers.value), [data, outbox.items.value, outbox.answers.value]);
   const bout = view === 'combate' ? all.find((one) => one.id === id) : undefined;
   const problem = view === 'decidir' || view === 'revisar' ? outbox.problems.value.find((one) => one.item.key === id) : undefined;
@@ -83,7 +84,10 @@ function Desk({ data }: { data: LiveData }) {
     }
     return <ProblemView key={id} problem={problem} bout={now} live={data} onCheck={() => go('revisar', id)} onDone={toList} />;
   }
-  if (bout && bout.blueId && bout.redId && !bout.walkover) return <BoutForm key={id} bout={bout} rounds={bout.rounds} live={data} onDone={toList} onCancel={toList} />;
+  // An absence marked while somebody types must not close the form: a bout that was fought counts.
+  if (bout && bout.blueId && bout.redId && !bout.walkover) open.current = id;
+  else if (open.current !== id) open.current = '';
+  if (bout && bout.blueId && bout.redId && open.current === id) return <BoutForm key={id} bout={bout} rounds={bout.rounds} live={data} onDone={toList} onCancel={toList} />;
   if (own.length === 0 || view === 'tatamis') return <Tatamis bouts={all} onChoose={(n) => { chooseTatami(n); toList(); }} />;
   return (
     <>

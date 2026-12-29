@@ -10,7 +10,7 @@ import { randomFrom } from '../shared/random.ts';
 import { startLocal, LOCAL_PASSWORD } from '../tools/local.ts';
 import { drawByHand, registerByHand } from './admin.ts';
 import { championsAgain } from './champions.ts';
-import { correct, enterDesk, runTatami, type Typed } from './desk.ts';
+import { correct, decide, enterDesk, runTatami, type Typed } from './desk.ts';
 import { randomRounds } from '../tools/scene.ts';
 import { scriptClient } from '../tools/script-client.ts';
 
@@ -110,7 +110,7 @@ test('a whole event, from the first club to the champions', async ({ browser }) 
     });
     await enterDesk(page, url, DESK_PASSWORD, tatami);
     const own = state.bouts.filter((bout) => bout.tatami === tatami);
-    await runTatami(page, {
+    const fight = () => runTatami(page, {
       bouts, total: own.length, typed, random: randomFrom(tatami), csv: tatami === 2, wait: REAL ? 900_000 : 60_000,
       each: async (done) => {
         if (tatami === 3 && done === 5) await context.setOffline(true); // The wifi of this table dies for 8 bouts.
@@ -125,12 +125,11 @@ test('a whole event, from the first club to the champions', async ({ browser }) 
         }
       },
     });
-    await expect(page.getByText(/sin enviar|enviando/i)).toHaveCount(0, { timeout: REAL ? 900_000 : 60_000 }); // Everything left the table. Real Google saves slower than this robot types.
-    const asks = page.getByText(/necesitan? que decidas/);
-    if (await asks.count() > 0) {
-      await page.getByRole('button', { name: 'Ver' }).first().click();
-      throw new Error(`Tatami ${tatami} asks: ${await page.locator('main').innerText()}`);
-    }
+    // A final that was fought by other people is fought again.
+    do {
+      await fight();
+      await expect(page.getByText(/sin enviar|enviando/i)).toHaveCount(0, { timeout: REAL ? 900_000 : 60_000 }); // Everything left the table. Real Google saves slower than this robot types.
+    } while (await decide(page, typed));
     await context.close();
   }
   waits.sort((a, b) => a - b);
