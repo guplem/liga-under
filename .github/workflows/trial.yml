@@ -4,6 +4,8 @@ on:
   workflow_call:
     inputs:
       ref: { type: string, required: true }
+      # More than 0 makes a new invented event of this size.
+      people: { type: string, default: '0' }
 permissions:
   contents: read
 jobs:
@@ -21,3 +23,4 @@ jobs:
           SCRIPT_URL: https://script.google.com/macros/s/${{ vars.DEPLOYMENT_ID_TEST }}/exec
           SHEET_URL: https://docs.google.com/spreadsheets/d/${{ vars.PUBLIC_SHEET_ID_TEST }}
           E2E_PASSWORD_TEST: ${{ secrets.E2E_PASSWORD_TEST }}
+          TRIAL_PEOPLE: ${{ inputs.people }}

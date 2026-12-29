@@ -71,7 +71,9 @@ export const REQUESTS = {
   'bout.save': z.object({
     boutId: id, version, status: z.enum(['scheduled', 'ongoing', 'finished']), rounds: z.array(round).max(3), origin: z.enum(['manual', 'csv']),
     stats: z.object({ blue: sideStats, red: sideStats }).nullish(), tatami: z.number().int().optional(),
-    /** The person saw the other result and wants this one. */
+    /** The people that the page showed. The script never saves their result for other two. Pages of before do not say it. */
+    blueId: idOrBlank.optional(), redId: idOrBlank.optional(),
+    /** The person compared both and wants this one. It gives no right: only the version of the result on the screen does. */
     overwrite: z.boolean(),
   }),
   /** Needs `key`. Keeps the files as they are, also when nobody can read them. */

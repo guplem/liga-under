@@ -23,4 +23,4 @@ The same event as June 2026, one year more serious. `site/src/styles/base.css` h
 - Targets of 44 pixels or more. Text of 14 pixels or more. Contrast AA. Everything works with the keyboard, and the focus moves to the new content.
 - An error says what went wrong and how to fix it, next to its place.
 - Admin and desk: the same identity, calm and dense, with no hero.
-- Look at the captures: `npm run build:site && node tools/captures.ts [filter] [es,ca,en]`.
+- Look at the captures: `npm run build:site && node tools/captures.ts [filter] [es,ca,en]`, or the workflow *Captures* when this computer has no browser.

@@ -10,6 +10,7 @@ Registration, draw, referee desk and live results of a taekwondo tournament. Rea
 ## Checks
 
 `npm run types`, `npm test`, `npm run build`, `npm run e2e`. `npm run dev` starts everything on this computer, with a Google made of memory.
+Without Node: `bun install --no-save`, `bunx tsc --noEmit -p .`, `bunx --bun vitest run`. The browser tests and the pictures (*Captures*) run in GitHub Actions.
 
 ## How to work
 

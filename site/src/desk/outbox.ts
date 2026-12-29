@@ -14,7 +14,15 @@ export interface SaveWork {
   /** The version that the table saw. */
   version: string;
   status: BoutStatus; rounds: Round[]; origin: 'manual' | 'csv'; stats: BoutStats | null; overwrite: boolean;
+  /** What the screen showed of this bout when the person opened it. */
+  saw: Seen;
 }
+export type Seen = Pick<PublicBout, 'status' | 'rounds' | 'walkover'>;
+/** The work of saving a bout as the person sees it. `seen` is the bout of the screen, and never a newer one. */
+export const saveWork = (seen: PublicBout, status: BoutStatus, rounds: Round[], more: { origin?: 'manual' | 'csv'; stats?: BoutStats | null; overwrite?: boolean } = {}): SaveWork => ({
+  kind: 'save', boutId: seen.id, leagueId: seen.leagueId, number: seen.number, tatami: seen.tatami, isFinal: seen.kind === 'final', blueId: seen.blueId, redId: seen.redId, version: seen.version,
+  status, rounds, origin: more.origin ?? 'manual', stats: more.stats ?? null, overwrite: more.overwrite ?? false, saw: { status: seen.status, rounds: seen.rounds, walkover: seen.walkover },
+});
 export interface FilesWork { kind: 'csv'; boutId: string; number: number; tatami: number; files: { name: string; text: string }[] }
 export interface Item {
   seq: number; key: string; at: number;
@@ -25,8 +33,8 @@ export interface Item {
   rebased: number;
   work: SaveWork | FilesWork;
 }
-/** The last answer of the script about a bout. `older` are the versions that it replaced. `other`: somebody else saved it. */
-export interface Kept { bout: PublicBout; older: string[]; other?: true }
+/** The last answer of the script about a bout. `older` are the versions that it replaced. */
+export interface Kept { bout: PublicBout; older: string[] }
 export type Problem =
   | { kind: 'conflict'; item: Item; mine: SaveWork; current: PublicBout; otherRivals: boolean }
   | { kind: 'refused'; item: Item; mine: SaveWork | FilesWork; error: ApiError };
@@ -65,6 +73,13 @@ type Result = { status: BoutStatus; rounds: Round[] };
 const sameResult = (a: Result, b: Result): boolean =>
   a.status === b.status && a.rounds.length === b.rounds.length
   && a.rounds.every((round, i) => round.blue === b.rounds[i]!.blue && round.red === b.rounds[i]!.red && roundWinner(round) === roundWinner(b.rounds[i]!));
+/**
+ * Whether this work can take the place of what is stored now without asking anybody: it is of the same people, and there
+ * is no result that the person did not see. A walkover is only an absence: a bout that was fought counts.
+ * Nothing may give a newer version to a work without this check.
+ */
+const hidesNothing = (work: SaveWork, now: PublicBout): boolean =>
+  sameRivals(work, now) && (now.status !== 'finished' || now.walkover || (work.saw !== undefined && sameResult(work.saw, now)));
 const errorOf = (error: unknown): ApiError | null => {
   const inside = (error as { error?: ApiError } | null)?.error;
   return typeof inside?.code === 'string' ? inside : null;
@@ -140,10 +155,10 @@ export function createOutbox(options: OutboxOptions) {
     }
   }
 
-  function keep(bout: PublicBout, older: readonly string[], other?: true): void {
+  function keep(bout: PublicBout, older: readonly string[]): void {
     const before = answers.value[bout.id];
     const known = [...(before?.older ?? []), before?.bout.version, sheetVersion?.(bout.id), ...older];
-    set(ANSWER + bout.id, { bout, other, older: [...new Set(known)].filter((version) => version !== undefined && version !== bout.version).slice(-12) });
+    set(ANSWER + bout.id, { bout, older: [...new Set(known)].filter((version) => version !== undefined && version !== bout.version).slice(-12) });
   }
 
   const savesOf = (boutId: string): SaveItem[] => items.value.filter(isSave).filter((item) => item.work.boutId === boutId);
@@ -161,7 +176,7 @@ export function createOutbox(options: OutboxOptions) {
 
   function confirmed(item: SaveItem, bout: PublicBout, final: PublicBout | null): void {
     // The later versions go first: if the page dies here, the same key brings the same answer again.
-    for (const later of savesOf(item.work.boutId)) if (later.key !== item.key) write({ ...later, work: { ...later.work, version: bout.version } });
+    for (const later of savesOf(item.work.boutId)) if (later.key !== item.key && hidesNothing(later.work, bout)) write({ ...later, work: { ...later.work, version: bout.version } });
     keep(bout, [item.work.version]);
     if (final) keep(final, []);
     remove(nameOf(item));
@@ -169,7 +184,7 @@ export function createOutbox(options: OutboxOptions) {
 
   function takeOther(current: PublicBout): void {
     const own = savesOf(current.id);
-    keep(current, own.map((item) => item.work.version), true);
+    keep(current, own.map((item) => item.work.version));
     for (const item of own) remove(nameOf(item));
   }
 
@@ -181,15 +196,14 @@ export function createOutbox(options: OutboxOptions) {
     if (same && sameResult(mine, current)) return takeOther(current);
     // We only started it, or took the start back: the table sees the bout as it is now.
     if (own.every((other) => other.work.status !== 'finished') && (current.status === 'finished' || !same)) return takeOther(current);
-    // A bout that was fought counts. A walkover is only an absence: nobody typed it, so nothing is lost.
-    if (same && (current.status !== 'finished' || current.walkover) && item.rebased < 5) return write({ ...item, rebased: item.rebased + 1, work: { ...item.work, version: current.version } });
+    if (hidesNothing(item.work, current) && item.rebased < 5) return write({ ...item, rebased: item.rebased + 1, work: { ...item.work, version: current.version } });
     write({ ...item, state: 'conflict', error });
   }
 
   async function request(item: Item): Promise<Responses['bout.save'] | null> {
     if (item.work.kind === 'csv') return await send('csv.store', { boutId: item.work.boutId, files: item.work.files }, item.key), null;
-    const { boutId, version, status: to, rounds, origin, stats, overwrite, tatami } = item.work;
-    return send('bout.save', { boutId, version, status: to, rounds, origin, stats, overwrite, tatami }, item.key);
+    const { boutId, version, blueId, redId, status: to, rounds, origin, stats, overwrite, tatami } = item.work;
+    return send('bout.save', { boutId, version, blueId, redId, status: to, rounds, origin, stats, overwrite, tatami }, item.key);
   }
 
   /** Sends the next item. It says how long to wait for the next turn, or null when there is nothing to send. */
@@ -279,9 +293,8 @@ export function createOutbox(options: OutboxOptions) {
     let replaced: Item[] = [];
     if (work.kind === 'save') {
       const kept = answers.value[work.boutId];
-      // The bout moved on while the person was typing, but by our own hand and for the same people.
-      // In any other case the script finds the old version, and the person is asked.
-      if (!work.overwrite && kept && !kept.other && sameRivals(work, kept.bout) && kept.older.includes(work.version)) ready = { ...work, version: kept.bout.version };
+      // The bout moved on while the person was typing. If that hides something, the script finds the old version and the person is asked.
+      if (kept?.older.includes(work.version) && hidesNothing(work, kept.bout)) ready = { ...work, version: kept.bout.version };
       replaced = savesOf(work.boutId).filter((item) => work.overwrite || item.state === 'refused');
     }
     write({ seq: replaced[0]?.seq ?? (items.value.at(-1)?.seq ?? 0) + 1, key: crypto.randomUUID(), at: now(), state: 'waiting', rebased: 0, work: ready });
@@ -295,7 +308,7 @@ export function createOutbox(options: OutboxOptions) {
     refresh();
     const problem = problems.value.find((one) => one.kind === 'conflict' && one.current.id === boutId);
     if (problem?.kind !== 'conflict') return;
-    if (choice === 'mine') return add({ ...problem.mine, version: problem.current.version, overwrite: true });
+    if (choice === 'mine') return add({ ...problem.mine, version: problem.current.version, saw: problem.current, overwrite: true });
     takeOther(problem.current);
     refresh();
     run();

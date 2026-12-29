@@ -45,6 +45,6 @@ Si después de publicar cambias el sorteo, el panel te dice antes qué combates 
 
 1. **Cierra el acceso de los árbitros** en *Día del evento*.
 2. **Ajustes → Después del evento:** primero *Guardar copia de archivo*. Después *Borrar datos privados*: teléfonos, correos, fechas de nacimiento y licencias. Los resultados se quedan en la web.
-3. **La copia de archivo sí guarda los datos privados.** Está en el Google Drive de Guillem. Borradla a mano cuando ya no haga falta.
+3. La copia de archivo solo guarda los resultados. **Si en el Google Drive de Guillem hay otras copias** («Liga UNDER, copia antes de…»), esas sí tienen datos privados: borradlas a mano.
 
 **Lo que todavía tienes que decidir** está en *Ajustes*, con un valor provisional: el precio, los tatamis, los pesos y las tallas de peto de cada peso (en la hoja privada, pestaña *Categorías*).

@@ -40,7 +40,7 @@ export function BoutList({ bouts, live, stateOf, onStart, onOpen }: {
               <td class={`desk__side desk__red ${bout.winner === 'red' ? 'is-winner' : ''}`}><b>{people.name.red}</b><small>{people.club.red}</small></td>
               <td class="desk__do">
                 {sending === 'problem' ? <button type="button" class="button button--danger" onClick={() => onOpen(bout)}>{t.decide}</button>
-                  : bout.walkover ? <span class="muted">{t.walkover}</span>
+                  : bout.walkover ? <><span class="muted">{t.walkover}</span> <button type="button" class="link-button" onClick={() => onOpen(bout)}>{t.fought}</button></>
                   : !open ? <span class="muted">{t.waiting}</span>
                   : done ? <button type="button" class="desk__edit" onClick={() => onOpen(bout)}><Icon name="edit" size={18} />{t.edit}</button>
                   : bout.status === 'ongoing' ? <button type="button" class="button" onClick={() => onOpen(bout)}>{t.enter}</button>

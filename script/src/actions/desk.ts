@@ -42,7 +42,8 @@ export const saveBout: Write<'bout.save'> = {
     const before = leagueBouts(store, stored.leagueId);
     const seen = before.get(stored.id)!;
     // The same result from another device is not a conflict.
-    if (seen.version !== data.version && !data.overwrite && !sameResult(stored, data)) throw new Fail({ code: 'conflict', current: seen });
+    const others = data.blueId !== undefined && (data.blueId !== seen.blueId || data.redId !== seen.redId);
+    if (others || (seen.version !== data.version && !sameResult(stored, data))) throw new Fail({ code: 'conflict', current: seen });
 
     const next: Bout = { ...stored, status: data.status, rounds: data.status === 'scheduled' ? [] : data.rounds, origin: data.status === 'scheduled' ? '' : data.origin, stats: data.status === 'scheduled' ? null : data.stats ?? null, updatedAt: at };
     if (stored.kind === 'final') {

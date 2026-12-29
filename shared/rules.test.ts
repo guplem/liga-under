@@ -198,3 +198,32 @@ describe('an absence', () => {
     expect(event(bouts, [a, b, c, d], [a]).league).toMatchObject({ champion: c, silver: a });
   });
 });
+
+describe('two absent rivals', () => {
+  const [a, b, c, d] = ids(4) as [string, string, string, string];
+  const bouts = () => [
+    bout(a, b, ['5-0', '5-0'], { number: 1 }), bout(c, d, ['5-0', '5-0'], { number: 2 }), bout(a, d, [], { number: 3 }),
+    bout(b, c, ['0-5', '3-0'], { number: 4 }), bout(a, c, ['2-1', '1-2'], { number: 5 }), bout(b, d, [], { number: 6 }), bout('', '', [], { id: 'F', kind: 'final', number: 9 }),
+  ];
+  const resolve = (absent: string[], list = bouts()) => {
+    const event = resolveEvent({ leagues: [league()], competitors: ids(4).map((id) => competitor(id, { absent: absent.includes(id) })), bouts: list });
+    return { final: event.bouts.find((one) => one.id === 'F')!, of: (number: number) => event.bouts.find((one) => one.number === number)!, result: event.leagues.get(league().id)! };
+  };
+
+  it('a finalist who leaves before the final keeps the place, and the other one wins it', () => {
+    expect(resolve([d]).final).toMatchObject({ blueId: a, redId: c, status: 'scheduled' });
+    expect(resolve([d, a])).toMatchObject({ final: { blueId: a, redId: c, walkover: true, winner: 'red' }, result: { champion: c, silver: a } });
+  });
+
+  it('nobody wins their bout when both were missing', () => {
+    const none = bouts().map((one) => (one.blueId === d || one.redId === d || one.blueId === a || one.redId === a ? { ...one, status: 'scheduled' as const, rounds: [] } : one));
+    expect(resolve([a, d], none).of(3)).toMatchObject({ walkover: true, winner: null, blueWins: 0, redWins: 0 });
+  });
+
+  it('who fought later on that tatami was there, and wins it', () => {
+    const later = bouts().map((one) => (one.number === 5 ? { ...one, status: 'scheduled' as const, rounds: [] } : one));
+    expect(resolve([d, b], later).of(6)).toMatchObject({ winner: 'blue' }); // B fought everything that could be fought.
+    const early = bouts().map((one) => (one.number === 4 ? { ...one, number: 7 } : one.number === 5 ? { ...one, status: 'scheduled' as const, rounds: [] } : one));
+    expect(resolve([d, c], early.map((one) => (one.number === 2 ? { ...one, status: 'scheduled' as const, rounds: [] } : one))).of(2)).toMatchObject({ winner: 'blue' });
+  });
+});

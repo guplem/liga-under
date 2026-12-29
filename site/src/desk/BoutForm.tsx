@@ -30,12 +30,13 @@ async function readFiles(list: Iterable<File>): Promise<DaedoFile[] | null> {
 const turnRound = (round: Round): Round => ({ blue: round.red, red: round.blue, winner: round.winner && otherSide(round.winner) });
 const turnStats = (stats: BoutStats): BoutStats => ({ blue: stats.red, red: stats.blue });
 
-export function BoutForm({ bout, rounds, live, overwrite = false, onDone, onCancel }: {
+export function BoutForm({ bout, rounds, live: now, overwrite = false, onDone, onCancel }: {
   bout: PublicBout; rounds: Round[]; live: LiveData; overwrite?: boolean; onDone(): void; onCancel(): void;
 }) {
   const t = deskTexts().csv;
   // The bout as it was when the person opened it: the screen must not change under their hands.
   const [seen] = useState(bout);
+  const [live] = useState(now);
   const [saved] = useState(rounds);
   const [files, setFiles] = useState<DaedoFile[]>([]);
   const [turned, setTurned] = useState(false);
@@ -81,7 +82,9 @@ export function BoutForm({ bout, rounds, live, overwrite = false, onDone, onCanc
   });
 
   function save(result: Round[]): void {
-    const stats = found?.bout.stats ? (turned ? turnStats(found.bout.stats) : found.bout.stats) : keptStats(result, seen);
+    const counted = found?.bout.stats ?? null;
+    // Points that the referee corrected do not match the kicks that the file counted.
+    const stats = counted ? keptStats(result, { rounds: filled, stats: turned ? turnStats(counted) : counted }) : keptStats(result, seen);
     saveBout(seen, 'finished', result, { origin: found || stats ? 'csv' : 'manual', stats, overwrite });
     if (files.length > 0) storeFiles(seen, files);
     onDone();

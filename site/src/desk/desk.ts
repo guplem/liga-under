@@ -1,12 +1,11 @@
 // The parts of the desk that live as long as the page: the session, the chosen tatami and the outbox.
 import { signal } from '@preact/signals';
-import type { BoutStats, BoutStatus, Round } from '../../../shared/model.ts';
 import type { PublicBout } from '../../../shared/tabs.ts';
 import { NoAnswer, ScriptError, callScript } from '../data/script.ts';
 import { live } from '../data/session.ts';
 import { storageKey } from '../env.ts';
 import { stillNewer } from './board.ts';
-import { createOutbox, type Send } from './outbox.ts';
+import { createOutbox, saveWork, type Send } from './outbox.ts';
 
 const storage = (() => { try { return window.localStorage; } catch { return undefined; } })();
 const stored = <T,>(name: string) => {
@@ -79,7 +78,8 @@ export function startDesk(): () => void {
       if (signedIn.value) outbox.resume();
     } else if (event.key?.startsWith(storageKey('desk:'))) outbox.refresh();
   };
-  const leaving = (event: BeforeUnloadEvent) => { if (outbox.items.value.length > 0) event.preventDefault(); };
+  const typed = () => [...document.querySelectorAll<HTMLInputElement>('.points')].some((box) => box.value !== '');
+  const leaving = (event: BeforeUnloadEvent) => { if (outbox.items.value.length > 0 || typed()) event.preventDefault(); };
   addEventListener('online', wake);
   document.addEventListener('visibilitychange', wake);
   addEventListener('storage', other);
@@ -100,11 +100,6 @@ export function startDesk(): () => void {
   };
 }
 
-export function saveBout(bout: PublicBout, status: BoutStatus, rounds: Round[], more: { origin?: 'manual' | 'csv'; stats?: BoutStats | null; overwrite?: boolean } = {}): void {
-  outbox.add({
-    kind: 'save', boutId: bout.id, leagueId: bout.leagueId, number: bout.number, tatami: bout.tatami, isFinal: bout.kind === 'final', blueId: bout.blueId, redId: bout.redId,
-    version: bout.version, status, rounds, origin: more.origin ?? 'manual', stats: more.stats ?? null, overwrite: more.overwrite ?? false,
-  });
-}
+export const saveBout = (...[seen, status, rounds, more]: Parameters<typeof saveWork>): void => outbox.add(saveWork(seen, status, rounds, more));
 export const storeFiles = (bout: PublicBout, files: { name: string; text: string }[]): void =>
   outbox.add({ kind: 'csv', boutId: bout.id, number: bout.number, tatami: bout.tatami, files });

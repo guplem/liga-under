@@ -30,8 +30,17 @@ describe('a result', () => {
     expect(second).toMatchObject({ ok: false, error: { code: 'conflict', current: { id: BOUT, rounds: rounds('5-2', '1-4'), version: event.bout(BOUT).version } } });
     expect(event.bout(BOUT).rounds).toEqual(rounds('5-2', '1-4'));
     good(event.save(BOUT, ['5-2', '1-4'], { version })); // The same result is not a disagreement.
-    good(event.save(BOUT, ['9-0', '9-0'], { version, overwrite: true }));
+    // Insisting is for the result that the person saw, and never for one that came later.
+    expect(event.save(BOUT, ['9-0', '9-0'], { version, overwrite: true })).toMatchObject({ error: { code: 'conflict' } });
+    good(event.save(BOUT, ['9-0', '9-0'], { version: event.bout(BOUT).version, overwrite: true }));
     expect(event.bout(BOUT).rounds).toEqual(rounds('9-0', '9-0'));
+  });
+
+  it('for other people than the ones of the bout is never saved', () => {
+    start();
+    const { blueId, redId } = event.bout(BOUT);
+    expect(event.save(BOUT, ['5-2', '5-2'], { blueId: redId, redId: blueId, overwrite: true })).toMatchObject({ error: { code: 'conflict', current: { blueId, redId } } });
+    good(event.save(BOUT, ['5-2', '5-2'], { blueId, redId }));
   });
 
   it('with an undecided round is refused, and the bout stays as it was', () => {

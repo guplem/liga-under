@@ -71,11 +71,12 @@ await Promise.all([...new Set(SHOTS.map((shot) => shot.moment))].map(async (mome
     page.on('pageerror', (error) => console.log(shots[0]!.name, error.message));
     await page.addInitScript(`try { localStorage.setItem('liga-under:language', '${language}') } catch {}`);
     for (const shot of shots) {
+      await page.unrouteAll({ behavior: 'ignoreErrors' }); // The false answers of the picture before.
       await page.goto('about:blank');
       await page.goto(url + (typeof shot.path === 'function' ? shot.path(state) : shot.path));
-      await page.waitForFunction(() => !document.querySelector('[aria-busy]'), undefined, { timeout: 10_000 });
+      await page.waitForFunction(() => !document.querySelector('[aria-busy]'), undefined, { timeout: 10_000 }).catch(async () => { process.exitCode = 1; console.log(`STILL LOADING ${shot.name} ${width} ${language}: ${(await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 200)}`); });
       await page.evaluate(() => document.fonts.ready);
-      await shot.act?.(page);
+      await Promise.resolve(shot.act?.(page)).catch((error: Error) => { process.exitCode = 1; console.log(`COULD NOT ACT ${shot.name} ${width} ${language}: ${error.message.split('\n')[0]}`); });
       await page.screenshot({ path: `captures/${shot.name}-${width}-${language}.png`, fullPage: !shot.name.startsWith('desk-list') });
     }
     await page.close();

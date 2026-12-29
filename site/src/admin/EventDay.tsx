@@ -70,7 +70,7 @@ function ChangedFinal({ league, result }: { league: League; result: LeagueResult
   const known = result.complete && result.tie?.decides !== 'final';
   async function clear() {
     if (!await confirm({ title: t.clearTitle, text: t.clearText, action: t.clear, danger: true })) return;
-    await run({ busy: t.clearing, done: t.cleared, explain }, () => ask('bout.save', { boutId: final!.id, version: final!.version, status: 'scheduled', rounds: [], origin: 'manual', overwrite: false }));
+    await run({ busy: t.clearing, done: t.cleared, explain }, () => ask('bout.save', { boutId: final!.id, version: final!.version, blueId: final!.blueId, redId: final!.redId, status: 'scheduled', rounds: [], origin: 'manual', overwrite: false }));
   }
   return (
     <section class="note note--warn stack stack--tight">
@@ -112,7 +112,7 @@ function Row({ bout, showTatami, onOpen }: { bout: PublicBout; showTatami?: bool
   const done = bout.status === 'finished';
   return (
     <BoutRow bout={bout} showTatami={showTatami} middle={bout.walkover ? '—' : done ? `${bout.blueWins}–${bout.redWins}` : bout.status === 'ongoing' ? <span class="tag tag--live">{w.now}</span> : undefined}>
-      {bout.walkover ? <span class="muted">{t.walkover}</span> : !bout.blueId || !bout.redId ? <span class="muted">{t.open}</span>
+      {bout.walkover ? <><span class="muted">{t.walkover}</span><button type="button" class="link-button" onClick={() => onOpen(bout)}>{t.fought}</button></> : !bout.blueId || !bout.redId ? <span class="muted">{t.open}</span>
         : <button type="button" class="link-button" onClick={() => onOpen(bout)}><Icon name="edit" size={18} />{done ? t.correct : t.enter}</button>}
     </BoutRow>
   );
@@ -125,11 +125,12 @@ function Correct({ bout, close }: { bout: PublicBout; close(): void }) {
   const [start] = useState(() => bout.rounds.map((round) => ({ ...round })));
   const [clash, setClash] = useState<{ theirs: PublicBout; mine: Round[] } | null>(null);
   const people = boutPeople(bout);
-  async function save(rounds: Round[], status: 'finished' | 'scheduled', overwrite: boolean) {
+  /** `over` is the result of somebody else that the person compared with this one. */
+  async function save(rounds: Round[], status: 'finished' | 'scheduled', over?: PublicBout) {
     let theirs: PublicBout | undefined;
     const saved = await run({ busy: t.saving, done: t.saved, explain }, async () => {
       try {
-        await ask('bout.save', { boutId: bout.id, version: bout.version, status, rounds, origin: 'manual', stats: keptStats(rounds, bout), overwrite });
+        await ask('bout.save', { boutId: bout.id, version: (over ?? bout).version, blueId: bout.blueId, redId: bout.redId, status, rounds, origin: 'manual', stats: keptStats(rounds, bout), overwrite: over !== undefined });
       } catch (error) {
         if (error instanceof ScriptError && error.error.code === 'conflict') theirs = error.error.current;
         throw error;
@@ -142,22 +143,24 @@ function Correct({ bout, close }: { bout: PublicBout; close(): void }) {
     }
   }
   if (clash) {
-    const card = (title: string, rounds: readonly Round[]) => (
-      <div class="panel"><h4>{title}</h4><p>{rounds.length ? rounds.map((round) => `${round.blue}–${round.red}`).join(', ') : t.noResult}</p><p><strong>{resultSentence(bout.kind, rounds, people)}</strong></p></div>
+    const { theirs } = clash;
+    const otherPeople = theirs.blueId !== bout.blueId || theirs.redId !== bout.redId;
+    const card = (title: string, rounds: readonly Round[], of: PublicBout) => (
+      <div class="panel"><h4>{title}</h4>{otherPeople && <p>{[of.blueId, of.redId].map((id) => (id ? nameOf(id) : '?')).join(' – ')}</p>}<p>{rounds.length ? rounds.map((round) => `${round.blue}–${round.red}`).join(', ') : t.noResult}</p><p><strong>{resultSentence(bout.kind, rounds, boutPeople(of))}</strong></p></div>
     );
     return (
       <div class="note note--warn stack stack--tight" role="alert" data-editing>
-        <h3>{t.saveOther}</h3>
+        <h3>{otherPeople ? t.otherPeople : t.saveOther}</h3>
         <p>{w.bout(bout.number)}, {w.tatami(bout.tatami)}</p>
-        <div class="draw-other__both">{card(t.theirs, clash.theirs.rounds)}{card(t.yours, clash.mine)}</div>
+        <div class="draw-other__both">{card(t.theirs, theirs.rounds, theirs)}{card(t.yours, clash.mine, bout)}</div>
         <div class="row">
-          <button type="button" class="button" disabled={busy()} onClick={() => void save(clash.mine, clash.mine.length ? 'finished' : 'scheduled', true)}>{t.overwrite}</button>
+          {!otherPeople && <button type="button" class="button" disabled={busy()} onClick={() => void save(clash.mine, clash.mine.length ? 'finished' : 'scheduled', theirs)}>{t.overwrite}</button>}
           <button type="button" class="button button--second" onClick={close}>{t.leaveOther}</button>
         </div>
       </div>
     );
   }
-  return <ResultForm bout={bout} people={people} rounds={start} onSave={(rounds) => void save(rounds, 'finished', false)} onCancel={close} onNotStarted={bout.status === 'ongoing' ? () => void save([], 'scheduled', false) : undefined} />;
+  return <ResultForm bout={bout} people={people} rounds={start} onSave={(rounds) => void save(rounds, 'finished')} onCancel={close} onNotStarted={bout.status === 'ongoing' ? () => void save([], 'scheduled') : undefined} />;
 }
 
 function Find() {

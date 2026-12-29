@@ -3,7 +3,7 @@ import { texts } from '../ui/i18n.ts';
 const es = {
   title: 'Mesa',
   change: 'Cambiar de tatami', print: 'Imprimir la lista', leave: 'Salir',
-  start: 'Empezar', enter: 'Poner resultado', edit: 'Corregir', waiting: 'Espera a los finalistas', walkover: 'No se disputa', decide: 'Decidir',
+  start: 'Empezar', enter: 'Poner resultado', edit: 'Corregir', waiting: 'Espera a los finalistas', walkover: 'No se disputa', fought: 'Sí se ha disputado', decide: 'Decidir',
   head: { number: 'N.º', blue: 'Azul', red: 'Rojo', state: 'Estado' },
   pending: 'Sin enviar', saving: 'Enviando', saved: 'Guardado', problem: 'Hay que decidir',
   login: {
@@ -58,7 +58,7 @@ const es = {
 const ca: typeof es = {
   title: 'Taula',
   change: 'Canvia de tatami', print: 'Imprimeix la llista', leave: 'Surt',
-  start: 'Comença', enter: 'Posa el resultat', edit: 'Corregeix', waiting: 'Espera els finalistes', walkover: 'No es disputa', decide: 'Decideix',
+  start: 'Comença', enter: 'Posa el resultat', edit: 'Corregeix', waiting: 'Espera els finalistes', walkover: 'No es disputa', fought: 'Sí que s’ha disputat', decide: 'Decideix',
   head: { number: 'Núm.', blue: 'Blau', red: 'Vermell', state: 'Estat' },
   pending: 'Sense enviar', saving: 'Enviant', saved: 'Desat', problem: 'Cal decidir',
   login: {

@@ -9,6 +9,12 @@ export function championsAgain({ leagues, people, bouts, typed }: Input): Record
   for (const league of leagues) {
     const score: Record<string, [won: number, difference: number, scored: number]> = {};
     for (const person of people) if (person.leagueId === league.id) score[person.id] = [0, 0, 0];
+    // Of two absent people, who fought later, or everything that could be fought, was there for this bout.
+    const mine = (id: string, but: Bout) => bouts.filter((one) => one.leagueId === league.id && one.kind === 'league' && one !== but && [one.blueId, one.redId].includes(id));
+    const stayed = (id: string, but: Bout) => {
+      const [done, left] = [mine(id, but).filter((one) => typed.has(one.id)), mine(id, but).filter((one) => !typed.has(one.id))];
+      return done.some((one) => one.number > but.number) || (done.length > 0 && left.every((one) => away.has(one.blueId) && away.has(one.redId)));
+    };
     const met: Record<string, number> = {}; // "a>b": rounds that a won against b
     let final: Bout | undefined;
     for (const bout of bouts) {
@@ -27,7 +33,7 @@ export function championsAgain({ leagues, people, bouts, typed }: Input): Record
             difference += round[mine] - round[other];
             scored += round[mine];
           }
-        } else if (away.has(rival) && !away.has(me)) won = 2;
+        } else if (away.has(rival) && (!away.has(me) || (stayed(me, bout) && !stayed(rival, bout)))) won = 2;
         met[`${me}>${rival}`] = (met[`${me}>${rival}`] ?? 0) + won;
         if (bout.extraFor === me) continue;
         const total = score[me]!;
