@@ -1,12 +1,18 @@
 name: Load
-# By hand. Raises the readers of the public TEST Sheet step by step, and stops at the first sign of a block.
+# By hand. Publishes an invented event of 500 people in TEST. Then raises the readers of its public Sheet step by step, and stops at the first sign of a block.
 on:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency: { group: deploy, cancel-in-progress: false }
 jobs:
+  event:
+    name: An invented event of 500 people
+    uses: ./.github/workflows/trial.yml
+    with: { ref: '${{ github.sha }}', people: '500' }
+    secrets: inherit
   one-address:
+    needs: event
     name: One address, like a hall
     runs-on: ubuntu-latest
     timeout-minutes: 20

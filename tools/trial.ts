@@ -19,11 +19,14 @@ const free = () => state.bouts.find((bout) => bout.kind === 'league' && bout.sta
 // Somebody can be rehearsing here: what is not of this trial is never deleted, and stays as it was.
 const MARK = 'Prueba automática';
 const own = state.clubs.every((club) => club.notes === MARK);
-if (own && (!state.config.published || !free())) {
+// The load test asks for an event as big as the real one.
+const people = Number(process.env.TRIAL_PEOPLE ?? 0);
+if (people > 0 && !own) throw new Error('Somebody is rehearsing in the test environment. Try later.');
+if (own && (people > 0 || !state.config.published || !free())) {
   console.log('Making a new invented event');
   await script.call('admin.test', { action: 'clear' }, randomUUID());
-  const people = inventEvent({ seed: Date.now() % 100_000, clubs: 20, competitors: 120, config: state.config, weights: state.weights });
-  await script.call('admin.test', { action: 'fill', competitors: people.competitors, clubs: people.clubs.map((club) => ({ ...club, notes: MARK })) }, randomUUID());
+  const invented = inventEvent({ seed: Date.now() % 100_000, clubs: people ? 50 : 20, competitors: people || 120, config: state.config, weights: state.weights });
+  await script.call('admin.test', { action: 'fill', competitors: invented.competitors, clubs: invented.clubs.map((club) => ({ ...club, notes: MARK })) }, randomUUID());
   state = await script.call('admin.load', {});
   const { leagues, members } = drawnLeagues(state);
   const competitors = state.competitors.map((person) => ({ ...person, leagueId: members[person.id] ?? '' }));

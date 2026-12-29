@@ -1,0 +1,29 @@
+name: Captures
+# By hand. Pictures of every screen at three widths and in three languages, and of the real pages of production, to look at them.
+on:
+  workflow_dispatch:
+    inputs:
+      filter: { type: string, default: '', description: 'Only the pictures whose name has this text' }
+permissions:
+  contents: read
+jobs:
+  captures:
+    name: ${{ matrix.part }}
+    strategy: { fail-fast: false, matrix: { part: [es, ca, en, production] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - if: matrix.part == 'production'
+        run: mkdir -p captures && node tools/captures-live.ts
+      - if: matrix.part != 'production'
+        run: npm run build:site && node tools/captures.ts "$FILTER" "$PART"
+        env: { FILTER: '${{ inputs.filter }}', PART: '${{ matrix.part }}' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'captures-${{ matrix.part }}', path: captures/, retention-days: 5 }
