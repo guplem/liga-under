@@ -2,6 +2,8 @@
 import { chromium, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import type { EventState } from '../shared/model.ts';
+import { fakeScript } from '../site/src/registration/fake.ts';
+import { registrationShots } from '../site/src/registration/shots.ts';
 import { makeScene, publicTabs, type Moment } from './scene.ts';
 import { serve } from './server.ts';
 
@@ -33,6 +35,7 @@ const SHOTS: { name: string; moment: Moment; path: string | ((state: EventState)
     for (const [i, points] of ['7', '3', '4', '4'].entries()) await page.locator('.points').nth(i).fill(points);
   } },
 ];
+SHOTS.push(...registrationShots);
 const filter = process.argv[2] ?? '';
 const languages = (process.argv[3] ?? 'es').split(',');
 mkdirSync('captures', { recursive: true });
@@ -42,7 +45,7 @@ await Promise.all([...new Set(SHOTS.map((shot) => shot.moment))].map(async (mome
   if (shots.length === 0) return;
   const state = makeScene(moment);
   const tabs = publicTabs(state);
-  const { url, server } = await serve(process.env.SITE_DIR || 'dist/site', { tabs: () => tabs });
+  const { url, server } = await serve(process.env.SITE_DIR || 'dist/site', { tabs: () => tabs, exec: fakeScript(state) });
   for (const language of languages) for (const width of WIDTHS) {
     const page = await browser.newPage({ viewport: { width, height: width < 700 ? 844 : 768 }, reducedMotion: 'reduce' });
     page.on('pageerror', (error) => console.log(shots[0]!.name, error.message));
