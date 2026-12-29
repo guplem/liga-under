@@ -4,6 +4,9 @@ import { mkdirSync } from 'node:fs';
 import type { EventState } from '../shared/model.ts';
 import { fakeScript } from '../site/src/registration/fake.ts';
 import { registrationShots } from '../site/src/registration/shots.ts';
+import { deskShots } from '../site/src/desk/shots.ts';
+import { adminShots } from '../site/src/admin/shots.ts';
+import { adminBackend } from './adminScene.ts';
 import { makeScene, publicTabs, type Moment } from './scene.ts';
 import { serve } from './server.ts';
 
@@ -29,13 +32,30 @@ const SHOTS: { name: string; moment: Moment; path: string | ((state: EventState)
   { name: 'profile-unknown', moment: 'live', path: '#/competidores/nadie' },
   { name: 'club-live', moment: 'live', path: (state) => `#/clubes/${state.clubs[0]!.id}` },
   { name: 'privacy', moment: 'live', path: 'privacidad.html' },
-  { name: 'desk-list', moment: 'live', path: 'mesa/', act: (page) => page.evaluate(() => document.querySelector('.is-current')?.scrollIntoView({ block: 'center' })) },
-  { name: 'desk-form', moment: 'live', path: 'mesa/', act: async (page) => {
-    await page.locator('.is-current button').click();
-    for (const [i, points] of ['7', '3', '4', '4'].entries()) await page.locator('.points').nth(i).fill(points);
-  } },
 ];
-SHOTS.push(...registrationShots);
+const draw = (name: string, moment: Moment, hash: string, act?: (page: Page) => Promise<unknown>) => ({ name: `draw-${name}`, moment, path: `admin/#/${hash}`, act: async (page: Page) => {
+  await page.evaluate(() => { sessionStorage.setItem('liga-under:admin', 'fake'); localStorage.removeItem('liga-under:draw:LOCAL'); });
+  await page.reload();
+  await page.waitForSelector('.admin-page h1');
+  await act?.(page);
+} });
+const drawShots = [
+  draw('leagues', 'registration', 'ligas', (page) => page.locator('.draw-small .button').first().click()),
+  draw('league-open', 'registration', 'ligas', (page) => page.locator('.draw-league summary').nth(3).click()),
+  draw('tatamis-first', 'registration', 'tatamis', (page) => page.locator('button', { hasText: /^Calcul/  }).click()),
+  draw('tatamis-plan', 'draw', 'tatamis', (page) => page.locator('.draw-plan .link-button').first().click()),
+  draw('bouts', 'draw', 'combates'),
+  draw('day', 'live', 'dia', async (page) => { await page.locator('#draw-find input[type=search]').fill('garcia'); await page.locator('button', { hasText: /^Prop/  }).click(); }),
+  draw('day-correct', 'live', 'dia', async (page) => {
+    await page.locator('#draw-find input[type=radio]').nth(1).check({ force: true });
+    await page.locator('#draw-find input[inputmode=numeric]').fill('5');
+    await page.locator('#draw-find .line button').click();
+  }),
+];
+SHOTS.push(...drawShots, ...registrationShots, ...deskShots, ...adminShots);
+/** The panel and the registration have their own script made of memory. */
+const byPage = (club: (body: string) => string, admin: (body: string) => string) => (body: string): string =>
+  (/"action":"(admin\.|session\.)/.test(body) ? admin(body) : club(body));
 const filter = process.argv[2] ?? '';
 const languages = (process.argv[3] ?? 'es').split(',');
 mkdirSync('captures', { recursive: true });
@@ -45,7 +65,7 @@ await Promise.all([...new Set(SHOTS.map((shot) => shot.moment))].map(async (mome
   if (shots.length === 0) return;
   const state = makeScene(moment);
   const tabs = publicTabs(state);
-  const { url, server } = await serve(process.env.SITE_DIR || 'dist/site', { tabs: () => tabs, exec: fakeScript(state) });
+  const { url, server } = await serve(process.env.SITE_DIR || 'dist/site', { tabs: () => tabs, exec: byPage(fakeScript(state), adminBackend(moment)) });
   for (const language of languages) for (const width of WIDTHS) {
     const page = await browser.newPage({ viewport: { width, height: width < 700 ? 844 : 768 }, reducedMotion: 'reduce' });
     page.on('pageerror', (error) => console.log(shots[0]!.name, error.message));

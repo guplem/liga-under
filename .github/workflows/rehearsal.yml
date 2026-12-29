@@ -1,0 +1,29 @@
+name: Rehearsal
+# By hand. A whole invented event on the real test environment: registration, draw, seven desks at once, champions.
+# It deletes what the test Sheet has. The summary says how long a save takes with seven desks.
+on:
+  workflow_dispatch:
+    inputs:
+      clubs: { type: string, default: '16' }
+      people: { type: string, default: '100' }
+permissions:
+  contents: read
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  event:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test event --reporter=line --trace=off
+        env:
+          E2E_SITE: https://triunitystudios.com/liga-under/test/
+          SCRIPT_URL: https://script.google.com/macros/s/${{ vars.DEPLOYMENT_ID_TEST }}/exec
+          E2E_PASSWORD_TEST: ${{ secrets.E2E_PASSWORD_TEST }}
+          E2E_CLUBS: ${{ inputs.clubs }}
+          E2E_PEOPLE: ${{ inputs.people }}
