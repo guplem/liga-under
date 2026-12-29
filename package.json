@@ -13,7 +13,9 @@
     "build:script": "node tools/build-script.ts",
     "dev": "node tools/dev.ts",
     "e2e": "playwright test",
-    "check": "npm run types && npm run test && npm run build"
+    "check": "npm run types && npm run test && npm run build",
+    "captures": "node tools/captures.ts",
+    "june": "node tools/june.ts"
   },
   "dependencies": {
     "@fontsource-variable/oswald": "^6.0.1",

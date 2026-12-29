@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm run types & types=$!; npm test & tests=$!; wait $types; wait $tests
+      - run: npm run types & types=$!; npm test & tests=$!; node tools/june.ts & june=$!; wait $types; wait $tests; wait $june
   build:
     name: Build
     runs-on: ubuntu-latest
