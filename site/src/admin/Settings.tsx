@@ -1,21 +1,14 @@
 // The cells of Configuración, the test data, and what is done after the event.
 import { useState } from 'preact/hooks';
 import { inventEvent } from '../../../shared/invented.ts';
-import { AGES } from '../../../shared/model.ts';
 import { CONFIG_ROWS, type ConfigRow } from '../../../shared/tabs.ts';
 import { language } from '../ui/i18n.ts';
 import { confirm } from './Confirm.tsx';
 import { explain } from './explain.ts';
+import { GROUPS, settingText } from './settingsTexts.ts';
 import { ask, run, state } from './store.ts';
 import { adminTexts } from './texts.ts';
 
-const GROUPS = {
-  event: ['name', 'edition', 'date', 'place', 'address', 'mapUrl', 'instagram', 'sponsors', 'notice'],
-  contact: ['contactName', 'contactPhone', 'contactEmail'],
-  money: ['price', 'account', 'holder'],
-  entry: ['year', 'registrationCloses', 'restTarget'],
-  ages: AGES.flatMap((age) => ['minAge', 'maxAge', 'open', 'boutsPerHour'].map((part) => `${part}_${age}`)),
-};
 const DATES = ['date', 'registrationCloses'];
 
 /** The text of a cell, tidied when it can be read. A wrong one stays as it is, to be corrected. */
@@ -46,15 +39,16 @@ function Config() {
           <div class="fields">
             {keys.map((key) => {
               const row = rows.get(key)!;
+              const { label, note } = settingText(row, language.value);
               const value = draft[key] ?? shown(row);
               const set = (event: { currentTarget: { value: string } }) => setDraft({ ...draft, [key]: event.currentTarget.value });
               return (
                 <label class="field" key={key}>
-                  <span>{row.label}</span>
+                  <span>{label}</span>
                   {row.codec.options ? (
                     <select value={value} onChange={set}><option value="sí">{s.yes}</option><option value="no">{s.no}</option></select>
                   ) : <input type={DATES.includes(key) && /^(\d{4}-\d{2}-\d{2})?$/.test(shown(row)) ? 'date' as 'text' : 'text'} value={value} onInput={set} />}
-                  {row.note && <span class="field__help">{row.note}</span>}
+                  {note && <span class="field__help">{note}</span>}
                 </label>
               );
             })}
