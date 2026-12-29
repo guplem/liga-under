@@ -35,8 +35,9 @@ export function missingCompany(peopleOfLeagues: readonly number[]): number {
 export function orderTatami(leagues: readonly Work[], restTarget: number, seed: number): Order | null {
   const random = randomFrom(seed);
   let best: Order | null = null;
+  let rested = 0;
   for (let turn = 0; turn < (best ? MOST_TRIES : DESPERATE_TRIES); turn++) {
-    if (turn >= ENOUGH_TRIES && best?.shortRests === 0) break;
+    if (best?.shortRests === 0 && ++rested > ENOUGH_TRIES) break;
     const found = tryOrder(leagues, Math.max(PERSON_GAP, restTarget + 1), random, turn >= ENOUGH_TRIES, best?.cost ?? Infinity);
     if (found) best = found;
   }
@@ -51,7 +52,7 @@ function tryOrder(leagues: readonly Work[], gap: number, random: () => number, b
   const pending: number[] = [];
   const onlyFinal: number[] = [];
   leagues.forEach((league, index) => (league.people > 2 ? pending : onlyFinal).push(index));
-  const together = bold ? 2 + Math.floor(random() * 4) : random() < 0.7 ? 2 : 3;
+  const together = bold ? 2 + Math.floor(random() ** 2 * 5) : random() < 0.7 ? 2 : 3;
   const saveFinals = bold && random() < 0.5;
   const oldestFirst = random() * 3;
   const longestFirst = random() * 2;

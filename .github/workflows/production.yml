@@ -1,0 +1,30 @@
+name: Check production
+# Only reads: the script answers with its version, the public Sheet answers and the pages load.
+on:
+  workflow_call:
+    inputs:
+      ref: { type: string, required: true }
+      tag: { type: boolean, default: false }
+permissions:
+  contents: write
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.ref }}', fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build:script && node tools/production.ts
+        env:
+          SCRIPT_URL: https://script.google.com/macros/s/${{ vars.DEPLOYMENT_ID_PRODUCTION }}/exec
+          SHEET_URL: https://docs.google.com/spreadsheets/d/${{ vars.PUBLIC_SHEET_ID_PRODUCTION }}
+      - name: Remember this version
+        if: inputs.tag
+        run: |
+          git tag -f production
+          git tag "production-$(date -u +%Y%m%d-%H%M%S)"
+          git push -f origin refs/tags/production
+          git push origin --tags

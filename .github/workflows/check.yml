@@ -1,0 +1,52 @@
+name: Check
+# Every pull request, and every merge before it is deployed. It never receives a secret.
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      ref: { type: string, default: '' }
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  rules:
+    name: Types and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.ref }}', persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run types & types=$!; npm test & tests=$!; wait $types; wait $tests
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.ref }}', persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: The scopes and the public addresses never change
+        run: node tools/guard.ts
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.ref }}', persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run build && npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: browser-failure, path: test-results, retention-days: 7 }

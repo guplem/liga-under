@@ -1,0 +1,50 @@
+name: Weekly check
+# Proves that Google's key and both environments still work. If not, it opens an issue that says how to fix it.
+on:
+  schedule: [{ cron: '17 6 * * 1' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  key:
+    name: Google's key
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: npm install --global @google/clasp@3.4.1
+      - env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ vars.SCRIPT_ID_PRODUCTION }}
+          DEPLOYMENT_ID: ${{ vars.DEPLOYMENT_ID_PRODUCTION }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$HOME/.clasprc.json"' EXIT
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          jq -n --arg id "$SCRIPT_ID" '{scriptId: $id}' > .clasp.json
+          clasp list-deployments | grep -q "$DEPLOYMENT_ID"
+  test:
+    uses: ./.github/workflows/trial.yml
+    with: { ref: main }
+    secrets: inherit
+  production:
+    uses: ./.github/workflows/production.yml
+    with: { ref: production }
+  report:
+    needs: [key, test, production]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KEY: ${{ needs.key.result }}
+          TEST: ${{ needs.test.result }}
+          PRODUCTION: ${{ needs.production.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='The weekly check failed'
+          body=$(printf 'Run: %s\n\n- Google key: %s. If it failed, follow "Renew the key of Google" in docs/recovery.md.\n- Test environment: %s. See "The test trial fails" in docs/recovery.md.\n- Production: %s. See "Production does not answer" in docs/recovery.md.\n' "$RUN" "$KEY" "$TEST" "$PRODUCTION")
+          open=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
