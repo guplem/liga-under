@@ -1,6 +1,6 @@
 name: Rehearsal
 # By hand. A whole invented event on the real test environment: registration, draw, seven desks at once, champions.
-# It deletes what the test Sheet has. The summary says how long a save takes with seven desks.
+# Then: ten saves at once, undo, a cell changed by hand, archive and deletion. It deletes what the test Sheet has, and leaves one archive copy in the Drive of the owner. The summary says how long a save takes with seven desks.
 on:
   workflow_dispatch:
     inputs:
@@ -27,3 +27,8 @@ jobs:
           E2E_PASSWORD_TEST: ${{ secrets.E2E_PASSWORD_TEST }}
           E2E_CLUBS: ${{ inputs.clubs }}
           E2E_PEOPLE: ${{ inputs.people }}
+      - run: node tools/real-google.ts
+        env:
+          SCRIPT_URL: https://script.google.com/macros/s/${{ vars.DEPLOYMENT_ID_TEST }}/exec
+          SHEET_URL: https://docs.google.com/spreadsheets/d/${{ vars.PUBLIC_SHEET_ID_TEST }}
+          E2E_PASSWORD_TEST: ${{ secrets.E2E_PASSWORD_TEST }}

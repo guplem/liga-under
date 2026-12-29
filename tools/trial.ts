@@ -16,11 +16,14 @@ let state = await script.call('admin.load', {});
 if (state.environment !== 'TEST') throw new Error('This is not the test environment');
 
 const free = () => state.bouts.find((bout) => bout.kind === 'league' && bout.status === 'scheduled');
-if (!state.config.published || !free()) {
+// Somebody can be rehearsing here: what is not of this trial is never deleted, and stays as it was.
+const MARK = 'Prueba automática';
+const own = state.clubs.every((club) => club.notes === MARK);
+if (own && (!state.config.published || !free())) {
   console.log('Making a new invented event');
   await script.call('admin.test', { action: 'clear' }, randomUUID());
   const people = inventEvent({ seed: Date.now() % 100_000, clubs: 20, competitors: 120, config: state.config, weights: state.weights });
-  await script.call('admin.test', { action: 'fill', ...people }, randomUUID());
+  await script.call('admin.test', { action: 'fill', competitors: people.competitors, clubs: people.clubs.map((club) => ({ ...club, notes: MARK })) }, randomUUID());
   state = await script.call('admin.load', {});
   const { leagues, members } = drawnLeagues(state);
   const competitors = state.competitors.map((person) => ({ ...person, leagueId: members[person.id] ?? '' }));
@@ -32,13 +35,23 @@ if (!state.config.published || !free()) {
   state = await script.call('admin.load', {});
 }
 
-const bout = free()!;
-const rounds = randomRounds('league', randomFrom(Date.now()));
+const bout = state.config.published ? free() : undefined;
 const start = Date.now();
-const saved = await script.call('bout.save', { boutId: bout.id, version: bout.version, status: 'finished', rounds, origin: 'manual', overwrite: false }, randomUUID());
-const saving = Date.now() - start;
-const seen = await until(async () => (await sheet.table('bouts')).find((item) => item.id === bout.id)?.version === saved.bout.version, 60_000);
-console.log(`Saved in ${seconds(saving)}, public ${seconds(seen)} later: ${bout.id}`);
+let saving: number;
+let seen: number;
+if (bout) {
+  const change = own ? { status: 'finished' as const, rounds: randomRounds('league', randomFrom(Date.now())) } : { status: 'ongoing' as const, rounds: [] };
+  const saved = await script.call('bout.save', { boutId: bout.id, version: bout.version, ...change, origin: 'manual', overwrite: false }, randomUUID());
+  saving = Date.now() - start;
+  seen = await until(async () => (await sheet.table('bouts')).find((item) => item.id === bout.id)?.version === saved.bout.version, 60_000);
+  if (!own) await script.call('bout.save', { boutId: bout.id, version: saved.bout.version, status: 'scheduled', rounds: [], origin: 'manual', overwrite: false }, randomUUID());
+} else {
+  // A rehearsal without a published bout to use: write the public copy again and see its new time.
+  const { lastAt } = await script.call('admin.sync', {});
+  saving = Date.now() - start;
+  seen = await until(async () => JSON.stringify(await sheet.event()).includes(lastAt), 60_000);
+}
+console.log(`Saved in ${seconds(saving)}, public ${seconds(seen)} later: ${bout?.id ?? 'the whole copy'}`);
 if (process.env.GITHUB_STEP_SUMMARY) (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Saved in ${seconds(saving)}, public ${seconds(seen)} later.\n`);
 
 const text = JSON.stringify(await Promise.all((['clubs', 'competitors', 'leagues', 'bouts'] as const).map((key) => sheet.table(key))));
