@@ -23,6 +23,9 @@
 - **[A]** The desk reads the public Sheet, like everybody, and only writes through the script. It is faster, and it keeps working while the script is busy.
 - **[A]** The version of a row is a hash of its content and not a counter. So a cell changed by hand also counts as a change.
 - **[A]** Statistics of a Daedo file are public with the bout. The files are not.
+- **[A]** The archive has the results and the names, and nothing private: no phone, email, note, birth date, licence or log of changes. The copies made before a risky change keep everything, and are deleted by hand.
+- **[A]** Each save says which people and which result its page showed. The script refuses it when the bout has others now, and "save mine" is no exception.
+- **[A]** From the day after the event the home page shows the champions, also when a bout has no result.
 - **[A]** The price is public. The bank account is not: a club sees it when it finishes its registration.
 - **[A]** Wrong passwords wait longer each time, up to 20 seconds, and the page tries again by itself. A longer block would let anybody keep the referees out.
 - **[A]** The privacy text of the competitors is `privacidad.html`. `privacy.html` and `terms.html` belong to the deployment app, and Google needs them.

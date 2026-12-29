@@ -67,9 +67,11 @@ function ListView({ bouts, data }: { bouts: PublicBout[]; data: LiveData }) {
   );
 }
 
-function Desk({ data }: { data: LiveData }) {
+/** The bout of the open form, as it was when it opened. */
+type OpenForm = { current: PublicBout | null };
+
+function Desk({ data, form }: { data: LiveData; form: OpenForm }) {
   const [view, id = ''] = route.value;
-  const open = useRef('');
   const all = useMemo(() => deskBouts({ bouts: data.bouts, leagues: [...data.leagues.values()], competitors: [...data.competitors.values()] }, outbox.items.value, outbox.answers.value), [data, outbox.items.value, outbox.answers.value]);
   const bout = view === 'combate' ? all.find((one) => one.id === id) : undefined;
   const problem = view === 'decidir' || view === 'revisar' ? outbox.problems.value.find((one) => one.item.key === id) : undefined;
@@ -84,10 +86,10 @@ function Desk({ data }: { data: LiveData }) {
     }
     return <ProblemView key={id} problem={problem} bout={now} live={data} onCheck={() => go('revisar', id)} onDone={toList} />;
   }
-  // An absence marked while somebody types must not close the form: a bout that was fought counts.
-  if (bout && bout.blueId && bout.redId && !bout.walkover) open.current = id;
-  else if (open.current !== id) open.current = '';
-  if (bout && bout.blueId && bout.redId && open.current === id) return <BoutForm key={id} bout={bout} rounds={bout.rounds} live={data} onDone={toList} onCancel={toList} />;
+  // Only the referee closes the form. An absence, a draw that is hidden or another finalist must not take away what they
+  // type: the script says later if it cannot be saved, and the desk asks.
+  if (view !== 'combate' || form.current?.id !== id) form.current = bout?.blueId && bout.redId ? bout : null;
+  if (form.current) return <BoutForm key={id} bout={form.current} rounds={form.current.rounds} live={data} onDone={toList} onCancel={toList} />;
   if (own.length === 0 || view === 'tatamis') return <Tatamis bouts={all} onChoose={(n) => { chooseTatami(n); toList(); }} />;
   return (
     <>
@@ -106,6 +108,8 @@ export function App() {
   useEffect(startDesk, []);
   const t = deskTexts();
   const data = live.data.value;
+  const form = useRef<PublicBout | null>(null);
+  const typing = route.value[0] === 'combate' && form.current?.id === route.value[1];
   const published = data !== null && data.config.published && data.bouts.length > 0;
   // Without a draw there is nothing to do here, so it asks more often than a public page.
   useEffect(() => {
@@ -120,7 +124,7 @@ export function App() {
     <Shell title={title} end={<Languages allowed={['es', 'ca']} />}>
       <div class="page desk-page">
         {first ? <Login />
-          : published ? <Desk data={data} />
+          : published || (data && typing) ? <Desk data={data} form={form} />
           : <>
             {!signedIn.value && <Login again />}
             {data ? <Waiting title={t.tatamis.none} help={t.tatamis.noneHelp} />

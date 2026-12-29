@@ -7,7 +7,7 @@ import type { BoutStatus } from '../../../shared/model.ts';
 import { rounds } from '../../../shared/testing.ts';
 import { fightLeague, good, published, type Event } from '../../../script/testing/event.ts';
 import { deskBouts } from './board.ts';
-import { createOutbox } from './outbox.ts';
+import { createOutbox, saveWork } from './outbox.ts';
 
 const LEAGUE = 'CF-29-A';
 const FINAL = `${LEAGUE}.F`;
@@ -38,10 +38,7 @@ function table() {
     read() { sheet = event.bouts().map(completeBout); },
     bout: (id: string): PublicBout => deskBouts({ bouts: sheet, ...others() }, outbox.items.value, outbox.answers.value).find((bout) => bout.id === id)!,
     add(seen: PublicBout, status: BoutStatus, ...result: string[]) {
-      outbox.add({
-        kind: 'save', boutId: seen.id, leagueId: seen.leagueId, number: seen.number, tatami: seen.tatami, isFinal: seen.kind === 'final', blueId: seen.blueId, redId: seen.redId,
-        version: seen.version, status, rounds: rounds(...result), origin: 'manual', stats: null, overwrite: false,
-      });
+      outbox.add(saveWork(seen, status, rounds(...result)));
     },
   };
 }
@@ -101,4 +98,95 @@ it('a final typed for two people is never saved for other two, when a correction
   await settle();
   expect(event.bout(FINAL)).toMatchObject({ status: 'scheduled', rounds: [] });
   expect(desk.outbox.problems.value).toMatchObject([{ kind: 'conflict', otherRivals: true, mine: { boutId: FINAL } }]);
+});
+
+const other = (id: string, ...result: string[]) => good(event.save(id, result));
+const question = (desk: ReturnType<typeof table>) => desk.outbox.problems.value.map((problem) => problem.kind === 'conflict' && { mine: problem.mine.rounds, current: problem.current.rounds, otherRivals: problem.otherRivals });
+/** Every bout of X002 is now lost: it leaves the final. */
+const loseX002 = (save: (bout: PublicBout, ...result: string[]) => void) => {
+  for (const bout of event.bouts().filter((one) => one.leagueId === LEAGUE && one.kind === 'league' && rivals(one).includes('X002'))) save(bout, ...(bout.blueId === 'X002' ? ['0-9', '0-9'] : ['9-0', '9-0']));
+};
+
+it('"save mine" covers only the result that was on the screen', async () => {
+  const desk = table();
+  const seen = desk.bout(`${LEAGUE}.1`);
+  other(seen.id, '1-9', '1-9');
+  desk.add(seen, 'finished', '5-1', '4-2');
+  await settle();
+  other(seen.id, '2-8', '2-8'); // Steve corrects it while the referee compares.
+  desk.outbox.resolve(seen.id, 'mine');
+  await settle();
+  expect(event.bout(seen.id).rounds).toEqual(rounds('2-8', '2-8'));
+  expect(question(desk)).toEqual([{ mine: rounds('5-1', '4-2'), current: rounds('2-8', '2-8'), otherRivals: false }]);
+  desk.outbox.resolve(seen.id, 'mine');
+  await settle();
+  expect(event.bout(seen.id).rounds).toEqual(rounds('5-1', '4-2'));
+});
+
+it('a start that was not sent does not hide the result of somebody else', async () => {
+  const desk = table();
+  const { id } = desk.bout(`${LEAGUE}.1`);
+  desk.offline();
+  desk.add(desk.bout(id), 'ongoing');
+  other(id, '1-9', '1-9');
+  desk.read();
+  const seen = desk.bout(id); // The form opens empty.
+  desk.online();
+  await settle();
+  desk.add(seen, 'finished', '5-1', '4-2');
+  await settle();
+  expect(event.bout(id).rounds).toEqual(rounds('1-9', '1-9'));
+  expect(question(desk)).toMatchObject([{ current: rounds('1-9', '1-9') }]);
+});
+
+it('correcting a refused result does not cover the one that somebody saved after it', async () => {
+  const desk = table();
+  const { id } = desk.bout(`${LEAGUE}.1`);
+  event.as('admin.publish', { published: false });
+  desk.add(desk.bout(id), 'finished', '5-1', '4-2');
+  await settle();
+  expect(desk.outbox.problems.value).toMatchObject([{ kind: 'refused' }]);
+  event.as('admin.publish', { published: true });
+  other(id, '1-9', '1-9');
+  desk.read();
+  desk.add(desk.bout(id), 'finished', '6-1', '4-2');
+  await settle();
+  expect(event.bout(id).rounds).toEqual(rounds('1-9', '1-9'));
+  expect(question(desk)).toMatchObject([{ mine: rounds('6-1', '4-2'), current: rounds('1-9', '1-9') }]);
+});
+
+it('a final fought without internet for the wrong people is not saved for the right ones', async () => {
+  const desk = table();
+  fightLeague(event, LEAGUE, ['X001', 'X002', 'X003', 'X004']);
+  desk.read();
+  desk.offline();
+  loseX002((bout, ...result) => desk.add(desk.bout(bout.id), 'finished', ...result));
+  const final = desk.bout(FINAL);
+  expect(rivals(final)).not.toContain('X002');
+  desk.add(final, 'finished', '9-1', '9-1');
+  // The same bouts are corrected in another place, and the finalists stay.
+  for (const bout of event.bouts().filter((one) => one.leagueId === LEAGUE && one.kind === 'league' && rivals(one).includes('X002'))) other(bout.id, ...bout.rounds.map((round) => `${round.blue * 2}-${round.red * 2}`));
+  desk.online();
+  await settle();
+  for (const problem of desk.outbox.problems.value) if (problem.item.work.boutId !== FINAL) desk.outbox.resolve(problem.item.work.boutId, 'other');
+  await settle();
+  expect(event.bout(FINAL)).toMatchObject({ status: 'scheduled', blueId: 'X001', redId: 'X002' });
+  expect(question(desk)).toMatchObject([{ mine: rounds('9-1', '9-1'), otherRivals: true }]);
+});
+
+it('a final that is taken back and typed again is not saved for other people', async () => {
+  const desk = table();
+  fightLeague(event, LEAGUE, ['X001', 'X002', 'X003', 'X004']);
+  desk.read();
+  desk.add(desk.bout(FINAL), 'ongoing');
+  await settle();
+  desk.offline();
+  loseX002((bout, ...result) => other(bout.id, ...result));
+  const started = desk.bout(FINAL);
+  desk.add(started, 'scheduled');
+  desk.add({ ...started, status: 'scheduled' }, 'finished', '9-1', '9-1');
+  desk.online();
+  await settle();
+  expect(event.bout(FINAL).status).toBe('scheduled');
+  expect(question(desk)).toMatchObject([{ mine: rounds('9-1', '9-1'), otherRivals: true }]);
 });

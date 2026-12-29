@@ -178,7 +178,10 @@ describe('after the event', () => {
     event.as('admin.save', { changes, summary: 'Notas' });
     expect(event.google.request('admin.erase', { confirmed: true }, asAdmin())).toMatchObject({ error: { reason: 'needs-archive' } });
     event.as('admin.archive', {});
+    // The archive has the results, and nothing private of a minor or of a club.
     expect(event.google.copies[0]!.tabs().Competidores).toHaveLength(13);
+    const kept = JSON.stringify(event.google.copies[0]!.tabs());
+    for (const secret of ['PRIVcontacto', '611 222 333', '644 555 666', 'PRIVcorreo', '2014-03-0', 'PRIVlicencia']) expect(kept).not.toContain(secret);
     event.as('admin.erase', { confirmed: true });
     const left = JSON.stringify(event.google.books.private.tabs());
     for (const secret of SECRETS.filter((text) => /PRIV(contacto|correo|licencia|notas)|^\d{3} ?\d{3}|^2014/.test(text))) expect(left).not.toContain(secret);

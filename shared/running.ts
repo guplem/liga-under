@@ -7,6 +7,7 @@ export function eventMoment(config: Pick<EventConfig, 'date' | 'published' | 're
   if (config.published && bouts.length > 0) {
     if (bouts.every((bout) => bout.status === 'finished')) return 'finished';
     const started = bouts.some((bout) => bout.status !== 'scheduled' && !bout.walkover);
+    if (started && config.date && today > config.date) return 'finished'; // A bout without a result must not keep the day open.
     return started || config.date === today ? 'live' : 'draw';
   }
   return config.registrationOpen ? 'registration' : 'waiting';

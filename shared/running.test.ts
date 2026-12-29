@@ -9,6 +9,15 @@ const at = (number: number, tatami = 1) => ({ number, tatami });
 const resolve = (bouts: ReturnType<typeof bout>[], absent: string[] = []) =>
   resolveEvent({ leagues: [league()], competitors: ids(6).map((id) => competitor(id, { absent: absent.includes(id) })), bouts }).bouts;
 
+describe('the home page', () => {
+  it('shows the champions from the day after, also when one bout never got its result', () => {
+    const bouts = resolve([bout(a, b, ['1-0', '1-0']), bout(c, d)]);
+    const config = { date: '2027-06-26', published: true, registrationOpen: false };
+    expect(eventMoment(config, bouts, '2027-06-26')).toBe('live');
+    expect(eventMoment(config, bouts, '2027-06-27')).toBe('finished');
+  });
+});
+
 describe('bouts before yours', () => {
   const day = () => [bout(a, b, ['1-0', '1-0'], at(1)), bout(c, d, [], { ...at(2), status: 'ongoing' }), bout(a, e, [], at(3)), bout(d, f, [], at(4)), bout(b, c, [], at(5)), bout(a, f, [], at(1, 2))];
 

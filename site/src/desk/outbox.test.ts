@@ -6,7 +6,7 @@ import { randomFrom } from '../../../shared/random.ts';
 import type { PublicBout } from '../../../shared/tabs.ts';
 import { bout, rounds } from '../../../shared/testing.ts';
 import { deskBouts } from './board.ts';
-import { createOutbox, type Outbox, type SaveWork } from './outbox.ts';
+import { createOutbox, saveWork, type Outbox, type SaveWork } from './outbox.ts';
 
 /** A device whose storage survives a reload. `room` is how many characters it can hold. */
 function device(room = Infinity) {
@@ -53,7 +53,7 @@ function script(ids: string[]) {
           answers.set(key, { stored: true });
         } else {
           const now = bouts.get(data.boutId)!;
-          if (now.version !== data.version && !data.overwrite) throw fail({ code: 'conflict', current: now });
+          if (now.version !== data.version || now.blueId !== data.blueId || now.redId !== data.redId) throw fail({ code: 'conflict', current: now });
           answers.set(key, { bout: save(data.boutId, data.status, data.rounds), final: null });
         }
       }
@@ -64,10 +64,7 @@ function script(ids: string[]) {
 }
 type Script = ReturnType<typeof script>;
 
-const work = (seen: PublicBout, status: BoutStatus, ...result: string[]): SaveWork => ({
-  kind: 'save', boutId: seen.id, leagueId: seen.leagueId, number: seen.number, tatami: 1, isFinal: seen.kind === 'final', blueId: seen.blueId, redId: seen.redId,
-  version: seen.version, status, rounds: rounds(...result), origin: 'manual', stats: null, overwrite: false,
-});
+const work = (seen: PublicBout, status: BoutStatus, ...result: string[]): SaveWork => saveWork(seen, status, rounds(...result));
 const open = (storage: ReturnType<typeof device>, to: Script) => createOutbox({ storage, send: to.send as never, random: () => 0.5 });
 const settle = () => vi.advanceTimersByTimeAsync(600_000);
 const shown = (outbox: Outbox, sheet: PublicBout[]) => new Map(deskBouts({ bouts: sheet, leagues: [], competitors: [] }, outbox.items.value, outbox.answers.value).map((item) => [item.id, item]));
@@ -121,6 +118,21 @@ it('sends at once when the internet comes back', async () => {
   outbox.now();
   await vi.advanceTimersByTimeAsync(1);
   expect(to.log).toEqual(['B1 finished 5-1 4-2']);
+});
+
+it('two tabs with the same bout open do not cover the result of each other in silence', async () => {
+  const to = script(['B1']);
+  const storage = device();
+  const seen = structuredClone(to.bouts.get('B1')!);
+  const [one, two] = [open(storage, to), open(storage, to)];
+  one.start();
+  two.start();
+  one.add(work(seen, 'finished', '5-1', '4-2'));
+  await settle();
+  two.add(work(seen, 'finished', '1-9', '1-9'));
+  await settle();
+  expect(to.log).toEqual(['B1 finished 5-1 4-2']);
+  expect(two.problems.value).toMatchObject([{ kind: 'conflict', mine: { rounds: rounds('1-9', '1-9') } }]);
 });
 
 it('two tabs of the same device do not save a result twice', async () => {
@@ -276,10 +288,7 @@ it('never shows or sends on the real desk what a rehearsal left unsent', async (
     return make({ storage: shared, send: () => Promise.reject(new Error('offline')) });
   };
   const rehearsal = await of('TEST');
-  rehearsal.add({
-    kind: 'save', boutId: 'B1', leagueId: 'L1', number: 1, tatami: 1, isFinal: false, blueId: 'C1', redId: 'C2', version: 'v',
-    status: 'finished', rounds: rounds('3-1', '2-0'), origin: 'manual', stats: null, overwrite: false,
-  });
+  rehearsal.add(work(script(['B1']).bouts.get('B1')!, 'finished', '3-1', '2-0'));
   expect((await of('PRODUCTION')).items.value).toEqual([]);
   expect((await of('TEST')).items.value).toHaveLength(1);
   vi.unstubAllEnvs();

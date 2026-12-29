@@ -3,7 +3,7 @@ import type { AdminState, Change, Responses, Versioned } from '../../../shared/a
 import type { Bout, Competitor, League } from '../../../shared/model.ts';
 import { checkPlan } from '../../../shared/planner.ts';
 import { checkResult } from '../../../shared/results.ts';
-import { CONFIG_TAB, CSV_TAB, PRIVATE_TABS, cellName, type TabKey } from '../../../shared/tabs.ts';
+import { CONFIG_TAB, CSV_TAB, LOG_TAB, PRIVATE_TABS, cellName, type TabKey } from '../../../shared/tabs.ts';
 import { passwordRecord } from '../access.ts';
 import { isTest, settings } from '../config.ts';
 import { Fail, badRequest, notFound, refuse } from '../fail.ts';
@@ -262,9 +262,23 @@ export const testData: Write<'admin.test'> = {
   },
 };
 
+/** The columns of the private Sheet that are deleted after the event. */
+const PERSONAL: [tab: string, headers: string[]][] = [
+  [PRIVATE_TABS.clubs.name, ['Contacto', 'Teléfono', 'Correo', 'Notas']], [PRIVATE_TABS.competitors.name, ['Fecha de nacimiento', 'Licencia']], [LOG_TAB.name, [LOG_TAB.headers.at(-1)!]],
+];
+
 export const archive: Write<'admin.archive'> = {
   run({ store, properties }, { at }) {
     const copy = store.book('private').copy(`${store.config().name || 'Liga UNDER'}, archivo del ${at.slice(0, 10)}`);
+    // The archive lasts for years, and most of the people are minors: only the results stay in it.
+    for (const [tab, headers] of PERSONAL) {
+      const sheet = copy.getSheetByName(tab);
+      const last = sheet?.getLastRow() ?? 0;
+      if (!sheet || last < 2) continue;
+      const names = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0]!.map((header) => header.trim());
+      names.forEach((name, i) => { if (headers.includes(name)) sheet.getRange(2, i + 1, last - 1, 1).clearContent(); });
+    }
+    SpreadsheetApp.flush();
     setProperties(properties, { ARCHIVED_AT: at });
     return { who: ADMIN, summary: 'Copia para el archivo', changes: [], answer: { archivedAt: at, url: copy.getUrl() }, publish: () => true };
   },

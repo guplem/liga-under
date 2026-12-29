@@ -33,7 +33,7 @@ it('fills a final on the device when the last bout of its league is still not se
   ];
   const work: SaveWork = {
     kind: 'save', boutId: 'B3', leagueId: 'CM-33-A', number: 3, tatami: 1, isFinal: false, blueId: 'C2', redId: 'C3', version: 'v0',
-    status: 'finished', rounds: rounds('1-6', '1-6'), origin: 'manual', stats: null, overwrite: false,
+    status: 'finished', rounds: rounds('1-6', '1-6'), origin: 'manual', stats: null, overwrite: false, saw: { status: 'scheduled', rounds: [], walkover: false },
   };
   const item: Item = { seq: 1, key: 'k', at: 0, state: 'waiting', rebased: 0, work };
   const rivals = (items: Item[]) => {

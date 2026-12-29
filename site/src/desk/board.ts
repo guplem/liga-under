@@ -26,7 +26,8 @@ export function deskBouts(
     const kept = answers[bout.id];
     let shown = kept && stillNewer(kept, bout, sheet.bouts) ? completeBout(kept.bout) : bout;
     const last = items.findLast((item) => item.work.kind === 'save' && item.work.boutId === bout.id)?.work;
-    if (last?.kind === 'save') shown = completeBout({ ...shown, blueId: last.blueId, redId: last.redId, status: last.status, rounds: last.rounds, stats: last.stats, walkover: false });
+    // With the version that this table saw, and not the one of the Sheet: the script must notice what the screen hides.
+    if (last?.kind === 'save') shown = completeBout({ ...shown, blueId: last.blueId, redId: last.redId, status: last.status, rounds: last.rounds, stats: last.stats, walkover: false, version: last.version });
     if (shown !== bout) moved.add(bout.leagueId);
     return shown;
   });
