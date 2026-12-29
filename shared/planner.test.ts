@@ -119,6 +119,18 @@ describe('a planned event', () => {
     }
   });
 
+  it('keeps the minimum rest on a tatami so tight that a perfect rest is impossible', () => {
+    let short = 0;
+    for (const people of [[3, 3, 2], [3, 3, 3], [4, 3, 2], [4, 4, 2], [3, 4, 3], [5, 3, 2]]) {
+      const event = input(people.map((count) => ({ size: 1, people: count })), [[1]]);
+      const plan = planned(planEvent(event));
+      expect(checkPlan(event, plan.bouts)).toEqual([]);
+      expect(Math.min(...rests(plan.bouts))).toBeGreaterThanOrEqual(1);
+      short += plan.tatamis[0]!.shortRests;
+    }
+    expect(short).toBeGreaterThan(0); // Otherwise these events are not tight, and this proves nothing.
+  });
+
   it('puts a league where Steve wants it', () => {
     const event = input(Array.from({ length: 12 }, () => ({ size: 2, people: 6 })), [[2], [2], [2]], { fixed: { L1: 3, L2: 3, L3: 1 } });
     const plan = planned(planEvent(event));
