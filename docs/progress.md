@@ -24,9 +24,9 @@ The form that closes by itself, of pull request 8, was another fault. Pull reque
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 52614219911 | pull request 10 | passed | 160 | 329 | 10.7 s | 18.7 s | 27.7 s |
 | 52626692755 | pull request 12 | failed: 7 results still waiting after 15 minutes | | | | | |
-REHEARSALS
+| 52637062952 | pull request 15 | running since 23:29 UTC | | | | | |
 
-A robot types without rest, so the saves wait for each other. SPEEDALONE
+A robot types without rest, so the saves wait for each other.
 
 ## The slow saves
 
