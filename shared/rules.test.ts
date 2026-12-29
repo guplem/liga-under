@@ -154,6 +154,16 @@ describe('the final', () => {
     expect(decided.bouts.at(-1)).toMatchObject({ blueId: d, redId: b });
   });
 
+  it('asks Steve about a tie between second and third, but not about one between the two finalists', () => {
+    const wins = (x: string, y: string) => bout(x, y, ['1-0', '1-0']);
+    const level = (x: string, y: string) => bout(x, y, ['1-0', '0-1']);
+    const atTheBorder = event([wins(a, b), wins(a, c), wins(a, d), level(b, c), wins(b, d), wins(c, d), final()], [a, b, c, d]);
+    expect(atTheBorder.league.tie).toEqual({ decides: 'final', competitorIds: [b, c] });
+    const atTheTop = event([level(a, b), wins(a, c), wins(a, d), wins(b, c), wins(b, d), wins(c, d), final()], [a, b, c, d]);
+    expect(atTheTop.league.tie).toBeNull();
+    expect(atTheTop.bouts.at(-1)).toMatchObject({ blueId: a, redId: b });
+  });
+
   it('is the only bout of a league of 2', () => {
     const result = event([final(['0-3', '0-3'], { blueId: a, redId: b })], [a, b]).league;
     expect(result).toMatchObject({ champion: b, silver: a, bronze: null, tie: null });
