@@ -21,14 +21,16 @@ export interface ResolvedEvent { bouts: EffectiveBout[]; leagues: Map<string, Le
  */
 export function resolveEvent(state: { leagues: readonly League[]; competitors: readonly Competitor[]; bouts: readonly Bout[] }): ResolvedEvent {
   const absent = new Set(state.competitors.filter((person) => person.absent).map((person) => person.id));
-  const effective = new Map(state.bouts.filter((bout) => bout.kind === 'league').map((bout) => [bout.id, applyAbsence(bout, absent)]));
+  const effective = new Map<string, EffectiveBout>();
   const members = groupBy(state.competitors, (person) => person.leagueId);
   const boutsOf = groupBy(state.bouts, (bout) => bout.leagueId);
   const leagues = new Map<string, LeagueResult>();
 
   for (const league of state.leagues) {
     const stored = boutsOf.get(league.id) ?? [];
-    const leagueBouts = stored.filter((bout) => bout.kind === 'league').map((bout) => effective.get(bout.id)!);
+    const own = stored.filter((bout) => bout.kind === 'league');
+    const leagueBouts = own.map((bout) => applyAbsence(bout, absent, own));
+    for (const bout of leagueBouts) effective.set(bout.id, bout);
     const table = rankLeague((members.get(league.id) ?? []).map((person) => person.id), leagueBouts, league.manualOrder);
     const result: LeagueResult = {
       table, complete: leagueBouts.every((bout) => bout.status === 'finished'), tie: null, finalistsChanged: false, champion: null, silver: null, bronze: null,
@@ -59,12 +61,26 @@ export function resolveEvent(state: { leagues: readonly League[]; competitors: r
   return { bouts: state.bouts.map((bout) => effective.get(bout.id) ?? applyAbsence(bout, absent)), leagues };
 }
 
-function applyAbsence(bout: Bout | EffectiveBout, absent: ReadonlySet<string>): EffectiveBout {
+/**
+ * Two absent rivals can have left at different moments. Who was still there when the bout had its turn wins it: they
+ * fought a later bout, or everything in the league that could be fought. So marking a finalist as absent after the
+ * league never takes back a win, and never changes who is in the final.
+ */
+function wasThere(id: string, bout: Bout, league: readonly Bout[], absent: ReadonlySet<string>): boolean {
+  const others = league.filter((other) => other.id !== bout.id && (other.blueId === id || other.redId === id));
+  const fought = others.filter((other) => other.status === 'finished' && !('walkover' in other && other.walkover));
+  return fought.some((other) => other.number > bout.number)
+    || (fought.length > 0 && others.every((other) => fought.includes(other) || absent.has(other.blueId === id ? other.redId : other.blueId)));
+}
+
+function applyAbsence(bout: Bout | EffectiveBout, absent: ReadonlySet<string>, league: readonly Bout[] = []): EffectiveBout {
   if ('walkover' in bout && bout.walkover) return bout; // Read from the public Sheet, where it is already applied.
   const blueAway = absent.has(bout.blueId);
   const redAway = absent.has(bout.redId);
   if (bout.status !== 'finished' && bout.blueId && bout.redId && (blueAway || redAway)) {
-    const winner = blueAway && redAway ? null : blueAway ? 'red' : 'blue';
+    const lost = (id: string, away: boolean) => away && !(blueAway && redAway && wasThere(id, bout, league, absent));
+    const [blueLost, redLost] = [lost(bout.blueId, blueAway), lost(bout.redId, redAway)];
+    const winner = blueLost === redLost ? null : blueLost ? 'red' : 'blue';
     return { ...bout, status: 'finished', rounds: [], walkover: true, winner, blueWins: winner === 'blue' ? 2 : 0, redWins: winner === 'red' ? 2 : 0 };
   }
   const { blueWins, redWins, winner } = outcome(bout.status === 'finished' ? bout.rounds : []);

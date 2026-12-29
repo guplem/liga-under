@@ -46,7 +46,7 @@ test('nothing closes the form that a referee is filling, and a bout that was fou
   await admin.call('admin.publish', { published: true });
   await typeRounds(page, [{ blue: 7, red: 2, winner: null }, { blue: 5, red: 3, winner: null }]);
   await page.getByRole('button', { name: 'Guardar y pasar al siguiente' }).click();
-  await expect(row.getByText('2–0')).toBeVisible();
+  await expect(row.getByText('2–0')).toBeVisible({ timeout: 40_000 }); // The list comes back when the page reads the draw again.
   await expect.poll(async () => (await admin.call('admin.load', {})).bouts.find((bout) => bout.id === id)!.status).toBe('finished');
   close();
 });

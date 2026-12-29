@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { completeBout } from '../../../shared/publicBout.ts';
 import { PUBLIC_TABS, readRows, type PublicBout } from '../../../shared/tabs.ts';
 import type { BoutStatus } from '../../../shared/model.ts';
+import { randomFrom } from '../../../shared/random.ts';
 import { rounds } from '../../../shared/testing.ts';
 import { fightLeague, good, published, type Event } from '../../../script/testing/event.ts';
 import { deskBouts } from './board.ts';
@@ -190,3 +191,36 @@ it('a final that is taken back and typed again is not saved for other people', a
   expect(event.bout(FINAL).status).toBe('scheduled');
   expect(question(desk)).toMatchObject([{ mine: rounds('9-1', '9-1'), otherRivals: true }]);
 });
+
+it('whatever a table fights without internet is saved, with any results and absences that it did not know', async () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    event = published();
+    const random = randomFrom(seed);
+    const people = ['X001', 'X002', 'X003', 'X004'];
+    const one = (list: string[]) => list[Math.floor(random() * list.length)]!;
+    const mark = (id: string) => {
+      const { version, ...person } = event.as('admin.load', {}).competitors.find((other) => other.id === id)!;
+      good(event.google.request('admin.save', { changes: [{ tab: 'competitors', id, version, record: { ...person, absent: true } }], summary: 'Ausente' }, { token: event.admin, key: `absence-${id}` }));
+    };
+    const gone = one(people);
+    mark(gone);
+    const desk = table();
+    desk.offline();
+    const fought: [string, ReturnType<typeof rounds>][] = [];
+    const points = () => { const [blue, red] = [Math.floor(random() * 5), Math.floor(random() * 5)]; return `${blue}-${red}${blue === red ? 'b' : ''}`; };
+    for (const { id, kind } of event.bouts().filter((bout) => bout.leagueId === LEAGUE).sort((a, b) => a.number - b.number)) {
+      const bout = desk.bout(id);
+      if (bout.status === 'finished' || !bout.blueId) continue; // An absence, or a tie that waits for Steve.
+      const result = kind === 'final' ? ['5-1', '5-1'] : [points(), points()];
+      desk.add(bout, 'ongoing');
+      desk.add(desk.bout(id), 'finished', ...result);
+      fought.push([id, rounds(...result)]);
+    }
+    const final = desk.bout(FINAL);
+    if (final.blueId) mark(one(rivals(final)));
+    desk.online();
+    await settle();
+    expect(desk.outbox.problems.value, `seed ${seed}`).toEqual([]);
+    for (const [id, result] of fought) expect(event.bout(id), `seed ${seed}, ${id}`).toMatchObject({ status: 'finished', rounds: result });
+  }
+}, 60_000);

@@ -9,7 +9,7 @@
 - **[A]** In an odd league one person has a fourth bout, always the last one of that person. It counts only for the rival. For the direct bout of a tie it counts for both, because it did happen.
 - **[A]** 3 people: 5 bouts, with repeated rivals. 2 people: only the final. 1 person: the draw cannot be published.
 - **[A]** First of the league in blue. The third of the table gets the bronze. In a league of 2 there is no bronze.
-- **[A]** A walkover is 2 rounds to 0, and 0-0 in points. A bout that already started but has no result is also a walkover when somebody is marked absent. With two absent rivals nobody wins and both count a loss.
+- **[A]** A walkover is 2 rounds to 0, and 0-0 in points. A bout that already started but has no result is also a walkover when somebody is marked absent. With two absent rivals nobody wins and both count a loss, except when only one of them was there for that bout: they fought a later one, or everything in the league that could be fought. So a finalist who gets injured before the final keeps the place, and the other one wins the final.
 - **[A]** The absence is never written inside the bouts: it is applied when they are read. So it can always be undone.
 - **[A]** A bout that was fought counts, also when the organiser marked one of the two as absent while the referee was typing. The form stays open. The same for a final that arrives late, after one of the two was marked absent.
 - **[A]** A desk never writes over a result that it did not show, and never saves a final for other people than the ones on its screen: it asks.
