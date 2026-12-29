@@ -32,8 +32,8 @@ async function save(page: Page): Promise<void> {
 }
 
 /** Fights every bout of the tatami, in order. `each` can do something else before each one, such as cutting the internet. */
-export async function runTatami(page: Page, options: { bouts: Map<string, Bout>; total: number; typed: Typed; random: () => number; csv?: boolean; wait?: number; each?(done: number): Promise<void> }): Promise<void> {
-  const { bouts, total, typed, random, csv = false, wait = 60_000, each } = options;
+export async function runTatami(page: Page, options: { bouts: Map<string, Bout>; total: number; typed: Typed; random: () => number; csv?: boolean; wait?: number; each?(done: number): Promise<void>; /** Nothing to do for some seconds. */ idle?(): Promise<void> }): Promise<void> {
+  const { bouts, total, typed, random, csv = false, wait = 60_000, each, idle } = options;
   for (let done = 0; ; done++) {
     // A final can wait for its rivals, or for Steve.
     const since = Date.now();
@@ -43,6 +43,7 @@ export async function runTatami(page: Page, options: { bouts: Map<string, Bout>;
         const left = await page.locator('.desk tbody tr:not(.is-done)').allInnerTexts();
         throw new Error(`Nothing to do for ${wait / 1000} s, with ${left.length} bouts left:\n${left.join('\n').replace(/[^\S\n]+/g, ' ')}`);
       }
+      if (waited > 5000) await idle?.();
       await page.waitForTimeout(100);
     }
     if (Date.now() - since > 8000) console.log(`${await page.title()}: waited ${Math.round((Date.now() - since) / 1000)} s for a final`);
@@ -83,14 +84,20 @@ export async function correct(page: Page, id: string, rounds: Round[], typed: Ty
   typed.set(id, { ...typed.get(id)!, rounds });
 }
 
-/** When the page asks, the referee accepts what the organiser did: an absence, or other finalists. True if something was asked. */
+/**
+ * When the page says that a final is now of other people, the referee forgets the old one. True if something was asked.
+ * Any other question fails here: only one table writes each bout, so nobody can have saved another result.
+ */
 export async function decide(page: Page, typed: Typed): Promise<boolean> {
   const asked = page.locator('.desk tr', { has: page.getByRole('button', { name: 'Decidir' }) });
   const some = await asked.count() > 0;
   while (await asked.count() > 0) {
     const id = (await asked.first().getAttribute('data-bout'))!;
     await asked.first().getByRole('button', { name: 'Decidir' }).click();
-    await page.getByRole('button', { name: /Dejar el guardado|No guardar mi resultado/ }).click();
+    await page.getByRole('button', { name: 'No guardar mi resultado' }).click({ timeout: 10_000 }).catch(async () => {
+      throw new Error(`The table asks about ${id}, and it should not: ${await page.locator('main, .desk-page').first().innerText()}`);
+    });
+    console.log(`${id} was of other people, and is fought again`);
     await expect(page.locator('.desk')).toBeVisible();
     typed.delete(id);
   }
