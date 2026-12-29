@@ -25,7 +25,10 @@ export async function typeRounds(page: Page, rounds: Round[]): Promise<void> {
 }
 async function save(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Guardar y pasar al siguiente' }).click();
-  await expect(page.locator('.result'), 'the form closes when the result is complete').toHaveCount(0);
+  await expect(page.locator('.result')).toHaveCount(0).catch(async () => {
+    const boxes = await page.locator('.points').evaluateAll((all) => all.map((box) => (box as HTMLInputElement).value));
+    throw new Error(`The form is still open with ${JSON.stringify(boxes)}: ${await page.locator('.result').innerText()}\nCursor: ${await page.evaluate(() => document.activeElement?.outerHTML)}`);
+  });
 }
 
 /** Fights every bout of the tatami, in order. `each` can do something else before each one, such as cutting the internet. */
@@ -46,6 +49,8 @@ export async function runTatami(page: Page, options: { bouts: Map<string, Bout>;
     const row = page.locator('.desk tr.is-current');
     if (await row.count() === 0) return;
     await each?.(done);
+    // A bout lasts minutes, so a table with internet never has more than one or two on their way.
+    await expect.poll(() => page.locator('.desk .tag', { hasText: 'Enviando' }).count(), { timeout: 300_000, intervals: [50, 250, 1000] }).toBeLessThan(3);
     const id = (await row.getAttribute('data-bout'))!;
     const bar = page.locator(`[data-bout="${id}"]`);
     const start = bar.getByRole('button', { name: 'Empezar' });
@@ -53,8 +58,8 @@ export async function runTatami(page: Page, options: { bouts: Map<string, Bout>;
     // Somebody can be marked absent in this very moment: then this bout is not fought, and the table goes on.
     const enter = bar.getByRole('button', { name: 'Poner resultado' });
     await expect(enter.or(bar.getByText('No se disputa'))).toBeVisible({ timeout: 15_000 });
-    if (await enter.count() === 0) { done--; continue; }
-    await enter.click();
+    const opened = await enter.click({ timeout: 3000 }).then(() => true, () => false);
+    if (!opened) { done--; continue; }
     const bout = bouts.get(id)!;
     const rounds = randomRounds(bout.kind, random);
     if (csv && done % 3 === 0) {
@@ -76,4 +81,18 @@ export async function correct(page: Page, id: string, rounds: Round[], typed: Ty
   await typeRounds(page, rounds);
   await save(page);
   typed.set(id, { ...typed.get(id)!, rounds });
+}
+
+/** When the page asks, the referee accepts what the organiser did: an absence, or other finalists. True if something was asked. */
+export async function decide(page: Page, typed: Typed): Promise<boolean> {
+  const asked = page.locator('.desk tr', { has: page.getByRole('button', { name: 'Decidir' }) });
+  const some = await asked.count() > 0;
+  while (await asked.count() > 0) {
+    const id = (await asked.first().getAttribute('data-bout'))!;
+    await asked.first().getByRole('button', { name: 'Decidir' }).click();
+    await page.getByRole('button', { name: /Dejar el guardado|No guardar mi resultado/ }).click();
+    await expect(page.locator('.desk')).toBeVisible();
+    typed.delete(id);
+  }
+  return some;
 }

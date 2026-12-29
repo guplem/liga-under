@@ -11,6 +11,7 @@
 - **[A]** First of the league in blue. The third of the table gets the bronze. In a league of 2 there is no bronze.
 - **[A]** A walkover is 2 rounds to 0, and 0-0 in points. A bout that already started but has no result is also a walkover when somebody is marked absent. With two absent rivals nobody wins and both count a loss.
 - **[A]** The absence is never written inside the bouts: it is applied when they are read. So it can always be undone.
+- **[A]** A bout that was fought counts, also when the organiser marked one of the two as absent while the referee was typing. The form stays open.
 - **[A]** A final that already started keeps its two people, even if a correction changes the table. The panel shows it as a problem.
 - **[A]** A tie is shown to Steve only when it decides a finalist or the bronze.
 - **[A]** The draw avoids rivals of the same club when it can, never repeats a rival from 4 people up, and keeps each league connected.

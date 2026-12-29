@@ -50,6 +50,8 @@ export function ResultForm({ bout, people, rounds, children, onSave, onCancel, o
   const steps = () => [...form.current?.querySelectorAll<HTMLElement>('.points, .pick:not(:has([aria-pressed=true])) button:first-child, [type=submit]') ?? []];
   const missing = () => steps().find((step) => !(step instanceof HTMLInputElement) || step.value === '');
   const after = (place: Element) => steps().find((step) => place.compareDocumentPosition(step) & Node.DOCUMENT_POSITION_FOLLOWING);
+  /** Somebody quick is already in another box: the cursor is theirs. */
+  const isTyping = () => document.activeElement instanceof HTMLInputElement;
   function onEnter(event: KeyboardEvent): void {
     if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return;
     event.preventDefault();
@@ -101,7 +103,7 @@ export function ResultForm({ bout, people, rounds, children, onSave, onCancel, o
               {level ? (
                 <div class={`stack stack--tight ${tried && !winner ? 'note note--error' : ''}`}>
                   <span>{t.level}</span>
-                  <div class="pick">{(['blue', 'red'] as const).map((side) => <button type="button" key={side} class={`pick__${side}`} aria-pressed={draft.winner === side} onClick={(event) => { const { currentTarget } = event; change(i, { winner: side }); afterPaint(() => after(currentTarget)?.focus()); }}>{t.wins(names[side])}</button>)}</div>
+                  <div class="pick">{(['blue', 'red'] as const).map((side) => <button type="button" key={side} class={`pick__${side}`} aria-pressed={draft.winner === side} onClick={(event) => { const { currentTarget } = event; change(i, { winner: side }); afterPaint(() => { if (!isTyping()) after(currentTarget)?.focus(); }); }}>{t.wins(names[side])}</button>)}</div>
                 </div>
               ) : winner && (
                 <>
