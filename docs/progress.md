@@ -1,0 +1,72 @@
+# State of the work
+
+Written on 2026-12-29. A new session can continue from here.
+
+**Done:** every part of section 5 of `spec.md` is published, in production with an empty Sheet and in test with invented people. Nothing of the build is left half done.
+
+**Next step:** the organiser fills the settings. Then a rehearsal in the hall with its laptops, and real files of the scoreboard.
+
+## The lost result
+
+In the rehearsal 52600346870 a typed final (JM-51-B) was not saved. The script never accepted it: the log of the test Sheet only had its files.
+
+1. One finalist was marked absent before the result of the final arrived.
+2. The script answered with a conflict against an empty walkover.
+3. The result stayed in the desk, behind the button "Decidir", and the robot closed the page.
+
+The form that closes by itself, of pull request 8, was another fault. Pull request 10 corrects this one: a walkover is not somebody's result, so a fought final goes in. A review then found six more orders of events that hid, moved or lost a result. Pull request 11 corrects them. Each one is a test that failed first: `site/src/desk/final.test.ts`, `outbox.ts` and `e2e/event.spec.ts`.
+
+## Rehearsals on the real Google
+
+100 invented people of 16 clubs, 7 desks at once. A rehearsal passes when the champions match an independent calculation, no result is lost, and ten saves at once, undo, a cell changed by hand, archive and deletion work.
+
+| Run | Code | Result | Bouts | Saves | Half in | 95 % in | Slowest |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 52614219911 | pull request 10 | passed | 160 | 329 | 10.7 s | 18.7 s | 27.7 s |
+| 52626692755 | pull request 12 | failed: 7 results still waiting after 15 minutes | | | | | |
+REHEARSALS
+
+A robot types without rest, so the saves wait for each other. SPEEDALONE
+
+## The slow saves
+
+Run 52626692755 failed because the saves became slower and slower. The cause was a fault of the script. It was not pull request 11, and not a limit of Google.
+
+1. The log passed its last row, 1200, while seven desks were saving.
+2. Google remembers the size of a tab from before the wait for the lock. So each save thought that rows were missing and added them in the middle, twice as many as the save before.
+3. In 43 seconds the log had 635,000 blank rows. No line was lost.
+4. Each save looked for its key in that whole column: 4 to 7 of its 9 to 14 seconds.
+
+A real event writes more than 1200 lines, so it would have happened there too. Pull request 14 corrects both parts: a save looks at the size again after the lock, and reads only the newest 2000 keys. The two tests of "a long log" in `script/save.test.ts` failed first. The blank rows of the test log were deleted, after checking that each one was empty. COMPACT
+
+Runs: 52632063233 (time of each part), 52632444432 (what the rows were), 52633856687 (Google repeats the fault in a tab of its own).
+
+## Other checks on the real thing
+
+| What | Run | Result |
+| --- | --- | --- |
+| Load, up to 500 readers | 52619858865 | no error, `load.md` |
+| Go back to an earlier version | 52622856259 | production answered with the earlier version, site and script |
+| Newest version again | 52625216626 | production answered with it |
+| Weekly check | 52626484097 | production answers, and a test result was public 0.2 s after its save |
+| Pictures of every screen, three widths and three languages | 52627054392 | looked at each screen at each width: phone in Spanish, tablet in English, laptop in Catalan |
+| First edition | 52619858865 and later | it still works, linked at the foot of the page |
+
+A deployment failed twice with "No artifacts named pages-test", although the package existed. It was a fault of GitHub. The deployment now tries again by itself.
+
+## What is weak
+
+- **Registration takes 3 to 4 s to appear** on a slow phone. The aim was 2.5 s. It waits for the script of Google.
+- **The limit of readers is unknown.** 500 for one minute gave no error, and the address of Google is not an official service.
+- **A cell of the private Sheet with a wrong value** takes the default value, and only the panel says it. An ID with a typing error is not reported.
+- **Two absent rivals who fought everything else:** nobody wins their bout.
+- **Files of the scoreboard** that come alone or are too big are not always kept.
+- **Somebody who tries passwords** makes the entry of new devices slower. The devices already inside go on.
+- **Copies before a risky change stay in the Drive** with private data, until a person deletes them.
+- **In the Catalan panel, the log and some notices are in Spanish,** because the script writes them in the Sheet. The settings are in Catalan since pull request 13.
+
+## Not tested
+
+- The files of the Daedo version that will be used in 2027.
+- Real laptops and phones, the wifi of the hall, and real people.
+- The load of many hours.
