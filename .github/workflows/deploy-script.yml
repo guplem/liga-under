@@ -1,0 +1,73 @@
+name: Deploy script
+
+# Uploads script/ to the Google Sheet of one environment.
+# The first run creates the script and its web address, and prints both ids.
+# Save them as the variables SCRIPT_ID_* and DEPLOYMENT_ID_*. Later runs keep the same address.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [TEST, PRODUCTION]
+        default: TEST
+
+permissions:
+  contents: read
+
+concurrency: deploy-script
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      PRIVATE_SHEET_ID: ${{ secrets[format('PRIVATE_SHEET_ID_{0}', inputs.environment)] }}
+      CSV_SHEET_ID: ${{ secrets[format('CSV_SHEET_ID_{0}', inputs.environment)] }}
+      PUBLIC_SHEET_ID: ${{ vars[format('PUBLIC_SHEET_ID_{0}', inputs.environment)] }}
+      SCRIPT_ID: ${{ vars[format('SCRIPT_ID_{0}', inputs.environment)] }}
+      DEPLOYMENT_ID: ${{ vars[format('DEPLOYMENT_ID_{0}', inputs.environment)] }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global @google/clasp@3.4.1
+      - name: Check the settings
+        run: |
+          for name in PRIVATE_SHEET_ID CSV_SHEET_ID PUBLIC_SHEET_ID; do
+            [ -n "${!name}" ] || { echo "::error::$name is missing for $ENVIRONMENT"; exit 1; }
+          done
+      - name: Upload and deploy
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          unset CLASPRC_JSON
+          trap 'rm -f "$HOME/.clasprc.json"' EXIT
+
+          if [ -z "$SCRIPT_ID" ]; then
+            mkdir "$RUNNER_TEMP/new"
+            (cd "$RUNNER_TEMP/new" && clasp create-script --title "Liga UNDER ($ENVIRONMENT)" --parentId "$PRIVATE_SHEET_ID")
+            SCRIPT_ID=$(jq -r .scriptId "$RUNNER_TEMP/new/.clasp.json")
+            echo "SCRIPT_ID_$ENVIRONMENT=$SCRIPT_ID" >> "$GITHUB_STEP_SUMMARY"
+            echo "result SCRIPT_ID_$ENVIRONMENT=$SCRIPT_ID"
+          fi
+
+          jq -n --arg id "$SCRIPT_ID" '{scriptId: $id, rootDir: "script"}' > .clasp.json
+          jq -nr '"const CONFIG = " + ({environment: env.ENVIRONMENT, revision: env.GITHUB_SHA[0:7],
+            privateSheetId: env.PRIVATE_SHEET_ID, publicSheetId: env.PUBLIC_SHEET_ID,
+            csvSheetId: env.CSV_SHEET_ID} | tojson) + ";"' > script/config.js
+
+          clasp push --force
+          if [ -z "$DEPLOYMENT_ID" ]; then
+            DEPLOYMENT_ID=$(clasp --json create-deployment --description "${GITHUB_SHA:0:7}" | jq -r .deploymentId)
+            echo "DEPLOYMENT_ID_$ENVIRONMENT=$DEPLOYMENT_ID" >> "$GITHUB_STEP_SUMMARY"
+            echo "result DEPLOYMENT_ID_$ENVIRONMENT=$DEPLOYMENT_ID"
+          else
+            clasp update-deployment --description "${GITHUB_SHA:0:7}" "$DEPLOYMENT_ID"
+          fi
