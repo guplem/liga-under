@@ -37,7 +37,9 @@ Run 52626692755 failed because the saves became slower and slower. The cause was
 3. In 43 seconds the log had 635,000 blank rows. No line was lost.
 4. Each save looked for its key in that whole column: 4 to 7 of its 9 to 14 seconds.
 
-A real event writes more than 1200 lines, so it would have happened there too. Pull request 14 corrects both parts: a save looks at the size again after the lock, and reads only the newest 2000 keys. The two tests of "a long log" in `script/save.test.ts` failed first. The blank rows of the test log were deleted, after checking that each one was empty. COMPACT
+A real event can also reach that row: 400 bouts are two lines each, plus files, absences and the work of the weeks before. Pull request 14 corrects both parts: a save looks at the size again after the lock, and reads only the newest 2000 keys. The two tests of "a long log" in `script/save.test.ts` failed first. Pull request 15 then removed the reads of what almost never changes: a save reads the private Sheet three times instead of six.
+
+The 635,000 blank rows of the test log were deleted, after checking that every column of each one was empty. Its 1307 lines stayed (run 52634701490).
 
 Runs: 52632063233 (time of each part), 52632444432 (what the rows were), 52633856687 (Google repeats the fault in a tab of its own).
 
