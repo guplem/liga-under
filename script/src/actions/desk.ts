@@ -24,10 +24,12 @@ function describe(store: Store, bout: PublicBout): string {
 
 export const saveBout: Write<'bout.save'> = {
   quiet: true,
-  prepare({ store }) {
-    store.config();
-    store.table('leagues');
-    store.table('competitors');
+  prepare({ store, properties }) {
+    store.recall(properties.REVISION ?? '0', () => {
+      store.config();
+      store.table('leagues');
+      store.table('competitors');
+    });
     store.log();
   },
   run({ data, session, store }, { at }) {

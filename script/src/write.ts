@@ -78,7 +78,10 @@ export function tryCopy(store: Store, properties: Properties, some?: () => boole
     if (!properties.PENDING && some?.()) {
       SpreadsheetApp.flush();
       setProperties(properties, { COPIED_AT: new Date().toISOString() });
-    } else copyAll(store, properties);
+    } else {
+      if (some) store.forget(); // It knows only a part, and perhaps not the last change by hand.
+      copyAll(store, properties);
+    }
     return true;
   } catch (error) {
     report('The public copy failed', error);

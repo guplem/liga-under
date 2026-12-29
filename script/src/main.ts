@@ -133,14 +133,17 @@ function copyNow(mark: 'edited' | 'clock'): void {
   try {
     withLock(() => {
       refresh(properties);
+      if (mark === 'edited') bump(properties); // Also when the copy is not needed: a save can remember what it read before.
       // Steve can paste 20 cells, and Google calls once for each. A copy that began after this edit already has it.
       if (mark === 'edited' && !properties.PENDING && Number(properties.COPY_STARTED ?? 0) > since) return;
-      if (mark === 'edited') bump(properties);
       tryCopy(new Store(), properties);
     });
   } catch (error) {
     if (!(error instanceof Fail)) report('The copy failed', error);
-    if (mark === 'edited') setProperties(properties, { PENDING: new Date().toISOString() });
+    if (mark !== 'edited') return;
+    refresh(properties);
+    setProperties(properties, { PENDING: properties.PENDING || new Date().toISOString() });
+    bump(properties);
   }
 }
 
