@@ -68,6 +68,7 @@ class Range {
   }
   private read<T>(get: (cell: Cell | undefined) => T): T[][] {
     this.tab.book.reads.push(this.tab.getName());
+    this.tab.book.cellsRead += this.rows * this.columns;
     return Array.from({ length: this.rows }, (_, r) => Array.from({ length: this.columns }, (_, c) => get(this.tab.grid[this.row + r - 1]?.[this.column + c - 1])));
   }
   getDisplayValues = (): string[][] => this.read((cell) => cell?.value ?? '');
@@ -172,6 +173,7 @@ export class Book {
   broken = false;
   /** The name of the tab of each range that was read. */
   reads: string[] = [];
+  cellsRead = 0;
   private next = 1;
   readonly world: World;
   private readonly id: string;

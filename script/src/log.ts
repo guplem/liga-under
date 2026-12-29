@@ -6,6 +6,12 @@ import type { LogChange } from './table.ts';
 /** A cell holds 50,000 characters. A longer change is saved, but it cannot be undone. */
 const MAX_JSON = 45_000;
 
+/**
+ * A repeated key is looked for only in the newest lines, so a save costs the same with any log. A whole event has about
+ * 1500. A key older than this is a new request, and the checks of each action still stop it: another version, or a duplicate.
+ */
+const RECENT = 2000;
+
 export interface LogEntry { id: string; at: string; who: string; action: string; summary: string; key: string; changes: LogChange[]; answer: unknown; canUndo: boolean }
 
 /** Names the columns as LOG_TAB does. */
@@ -37,20 +43,21 @@ export class Log {
   }
 
   private last = 0;
-  /** The line that saved this key. It reads one column, because the tab gets long. */
+  /** The line that saved this key, if it is recent. */
   find(key: string): LogEntry | null {
-    const row = this.search('key', key);
+    const row = this.search('key', key, RECENT);
     return row === null ? null : this.entry(this.sheet.getRange(row, 1, 1, this.width).getDisplayValues()[0]!);
   }
   get(id: string): LogEntry | null {
     const row = this.search('id', id);
     return row === null ? null : this.entry(this.sheet.getRange(row, 1, 1, this.width).getDisplayValues()[0]!);
   }
-  private search(name: 'key' | 'id', value: string): number | null {
+  private search(name: 'key' | 'id', value: string, newest = Infinity): number | null {
     this.last = this.sheet.getLastRow();
     if (this.last < 2) return null;
-    const index = this.sheet.getRange(2, this.column(name) + 1, this.last - 1, 1).getDisplayValues().findIndex((cells) => cells[0] === value);
-    return index === -1 ? null : index + 2;
+    const from = Math.max(2, this.last - newest + 1);
+    const index = this.sheet.getRange(from, this.column(name) + 1, this.last - from + 1, 1).getDisplayValues().findIndex((cells) => cells[0] === value);
+    return index === -1 ? null : index + from;
   }
 
   append(entry: Omit<LogEntry, 'canUndo'> & { undo: boolean }): void {

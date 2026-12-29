@@ -110,6 +110,29 @@ describe('a result', () => {
   });
 });
 
+describe('a long log', () => {
+  it('does not make a save slower, and a repeated key is still saved once', () => {
+    start();
+    const { private: book } = event.google.books;
+    const cost = (work: () => void): number => {
+      book.cellsRead = 0;
+      work();
+      return book.cellsRead;
+    };
+    const short = cost(() => good(event.save(BOUT, ['5-2', '5-2'])));
+    const log = book.getSheetByName('Registro')!;
+    const old = structuredClone(log.grid[1]!);
+    log.insertRowsAfter(log.getMaxRows(), 20_000);
+    while (log.grid.length < 20_000) log.grid.push(old);
+
+    const first = event.save(BOUT, ['9-0', '9-0'], { key: 'device-one-1' });
+    const lines = logged().length;
+    expect(cost(() => expect(event.save(BOUT, ['9-0', '9-0'], { key: 'device-one-1', version: 'old' })).toEqual(first))).toBeLessThan(short + 3000);
+    expect(logged()).toHaveLength(lines);
+    expect(cost(() => good(event.save('CF-29-A.2', ['7-2', '7-2'])))).toBeLessThan(short + 3000);
+  });
+});
+
 describe('the final', () => {
   it('gets its rivals from the last result, a correction changes them, and a desk with the old names is warned', () => {
     start();
