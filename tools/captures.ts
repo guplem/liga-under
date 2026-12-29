@@ -71,6 +71,7 @@ await Promise.all([...new Set(SHOTS.map((shot) => shot.moment))].map(async (mome
     page.on('pageerror', (error) => console.log(shots[0]!.name, error.message));
     await page.addInitScript(`try { localStorage.setItem('liga-under:language', '${language}') } catch {}`);
     for (const shot of shots) {
+      await page.unrouteAll({ behavior: 'ignoreErrors' }); // The false answers of the picture before.
       await page.goto('about:blank');
       await page.goto(url + (typeof shot.path === 'function' ? shot.path(state) : shot.path));
       await page.waitForFunction(() => !document.querySelector('[aria-busy]'), undefined, { timeout: 10_000 }).catch(async () => { process.exitCode = 1; console.log(`STILL LOADING ${shot.name} ${width} ${language}: ${(await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 200)}`); });
