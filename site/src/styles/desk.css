@@ -1,0 +1,71 @@
+/* The referee desk: calm, dense, large targets. Nothing here is decoration. */
+.desk { background: var(--paper); border: 1px solid var(--line); }
+.desk thead th { position: sticky; top: 0; background: #f7f8fc; font-size: 0.9rem; text-align: left; padding: 0.4rem 0.6rem; border-bottom: 2px solid var(--line); z-index: 1; }
+.desk tbody tr { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 7rem minmax(0, 1fr) 14.5rem; align-items: center; border-bottom: 1px solid var(--line); min-height: 64px; padding: 0.3rem 0.5rem 0.3rem 0; }
+.desk thead tr { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 7rem minmax(0, 1fr) 14.5rem; padding-right: 0.5rem; }
+.desk td { padding: 0 0.6rem; }
+.desk__n { text-align: center !important; font: 700 1.6rem/1 var(--display); font-variant-numeric: tabular-nums; }
+thead .desk__n { font: 600 0.9rem/1.5 var(--body); }
+.desk__side b { display: block; font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
+.desk__side small { color: var(--muted); font-size: 0.9rem; }
+.desk__blue { border-left: 8px solid var(--blue); align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+td.desk__red { border-right: 8px solid var(--red); text-align: right; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+th.desk__red { text-align: right !important; }
+.desk__score { text-align: center !important; font: 600 1.4rem/1.2 var(--display); font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+.desk__do { text-align: right; }
+.desk__do .button { padding-inline: 1.1rem; }
+.desk__edit { min-height: 44px; border: 0; background: none; color: var(--brand); cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0 0.6rem; }
+.desk__league { grid-column: 2 / 5; grid-row: 2; color: var(--muted); font-size: 0.88rem; border-left: 8px solid transparent; }
+.desk .is-done { background: #f7f8fb; min-height: 52px; }
+.desk .is-done .desk__n { color: var(--muted); font-weight: 500; }
+.desk .is-done .desk__side b { font-weight: 400; font-size: 1.02rem; }
+.desk .is-done .is-winner b { font-weight: 700; }
+.desk .is-current { background: #fff6cf; outline: 3px solid #e0b100; outline-offset: -3px; padding-block: 0.7rem; }
+.desk .is-current .desk__side b { font: 600 1.5rem/1.12 var(--display); }
+@media (max-width: 47.99rem) {
+  .desk thead { display: none; }
+  .desk tbody tr { grid-template-columns: 2.9rem minmax(0, 1fr) auto minmax(0, 1fr); padding: 0.5rem 0; row-gap: 0.35rem; }
+  .desk td { padding: 0 0.45rem; }
+  .desk__n { font-size: 1.25rem; }
+  .desk__do { grid-column: 1 / -1; grid-row: 3; text-align: center; padding: 0 0.6rem !important; }
+  .desk__do .button { width: 100%; }
+  .desk__league { grid-column: 2 / -1; }
+  .desk .is-current .desk__side b { font-size: 1.25rem; }
+}
+
+.result { max-width: 56rem; margin: 0 auto; width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.result__sides { min-height: 6rem; }
+.result__round { border: 0; border-bottom: 1px solid var(--line); padding: 0.75rem 1rem; display: grid; grid-template-columns: 6.5rem 6.5rem 6.5rem 1fr; align-items: center; gap: 0.5rem 1rem; }
+.result__round legend { float: left; font: 600 1.25rem/1 var(--display); text-transform: uppercase; padding: 0; }
+.points { width: 100%; height: 72px; text-align: center; font: 700 2.5rem/1 var(--display); font-variant-numeric: tabular-nums; border: 3px solid; border-radius: var(--radius); background: #fff; }
+.points--blue { border-color: var(--blue); color: var(--blue); }
+.points--red { border-color: var(--red); color: var(--red); }
+.points--blue.is-winner { background: var(--blue); color: #fff; }
+.points--red.is-winner { background: var(--red); color: #fff; }
+.points:focus { outline: 4px solid var(--live); outline-offset: 1px; }
+.result__winner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 48px; }
+.won { font: 600 1.25rem/1.2 var(--display); }
+.won--blue { color: var(--blue); }
+.won--red { color: var(--red); }
+.pick { display: flex; gap: 0.5rem; }
+.pick button { flex: 1; min-height: 52px; min-width: 9rem; border: 3px solid; border-radius: var(--radius); background: #fff; font: 600 1.1rem/1 var(--display); cursor: pointer; }
+.pick__blue { border-color: var(--blue) !important; color: var(--blue); }
+.pick__red { border-color: var(--red) !important; color: var(--red); }
+.pick__blue[aria-pressed='true'] { background: var(--blue); color: #fff; }
+.pick__red[aria-pressed='true'] { background: var(--red); color: #fff; }
+.result__end { padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; }
+.result__total { font: 600 clamp(1.3rem, 4.5vw, 1.9rem)/1.2 var(--display); min-height: 2.4rem; }
+.result__total .muted, .result__total .field__error { font: 400 1.05rem/1.4 var(--body); }
+.result__total--blue { color: var(--blue); }
+.result__total--red { color: var(--red); }
+@media (max-width: 47.99rem) {
+  .result__round { grid-template-columns: 4.6rem 1fr 1fr; gap: 0.5rem 0.6rem; }
+  .result__round legend { font-size: 1rem; }
+  .result__winner { grid-column: 1 / -1; justify-content: center; text-align: center; }
+  .result__end .button { width: 100%; padding-inline: 0.5rem; }
+}
+@media print {
+  .desk tbody tr, .desk thead tr { grid-template-columns: 3rem 1fr 11rem 1fr; min-height: 0; break-inside: avoid; }
+  .desk .is-current { background: none; outline: 0; padding-block: 0.3rem; }
+  .desk .is-current .desk__side b, .desk .desk__side b { font: 600 1rem/1.2 var(--body); }
+}

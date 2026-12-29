@@ -1,0 +1,32 @@
+/* The public pages: the hero of the home and its pieces. */
+.hero { background: linear-gradient(100deg, var(--navy) 0%, var(--deep) 48%, var(--brand) 100%); color: #fff; position: relative; isolation: isolate; overflow: hidden; }
+.hero::before { content: ''; position: absolute; z-index: -1; inset: 0 -20% 0 62%; background: var(--sky); transform: skewX(var(--slant)); }
+.hero__in { max-width: var(--width); margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 36%); align-items: center; gap: 0.5rem; }
+.hero__title { font-size: clamp(3.4rem, 17vw, 8.2rem); font-weight: 700; line-height: 0.92; letter-spacing: 0; }
+.hero__title span { display: block; }
+.hero__logo { width: 100%; max-width: 21rem; justify-self: end; height: auto; }
+.hero__slogan { font: 500 clamp(1.05rem, 3.4vw, 1.5rem)/1.25 var(--display); color: var(--ice); margin: 0.6rem 0 1rem; max-width: 22ch; }
+.facts { display: grid; gap: 0.35rem; font-size: 1rem; }
+.facts li { display: flex; gap: 0.5rem; align-items: flex-start; }
+.facts span::first-letter { text-transform: uppercase; }
+.facts svg { margin-top: 0.15rem; color: var(--ice); }
+.facts a { color: #fff; }
+/* Once there are bouts, families want the search and not the poster. */
+.hero--small .hero__in { padding-block: 0.9rem; grid-template-columns: minmax(0, 1fr) 6.5rem; }
+.hero--small .hero__title { font-size: clamp(2.1rem, 9vw, 3.2rem); }
+.hero--small .hero__title span { display: inline; }
+.hero--small .hero__slogan { display: none; }
+.hero--small .facts { margin-top: 0.5rem; font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; }
+.hero--small::before { left: 78%; }
+.finder { display: flex; gap: 0.25rem; }
+.finder .input { flex: 1; min-width: 0; min-height: 56px; font-size: 1.1rem; }
+.finder .button { min-height: 56px; }
+@media (max-width: 30rem) { .finder__word { position: absolute; clip-path: inset(50%); } }
+.steps { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.steps li { display: flex; gap: 0.8rem; align-items: baseline; }
+.steps__n { font: 700 2rem/1 var(--display); color: var(--brand); }
+.champions { display: grid; gap: 0.5rem 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.champions a { display: flex; gap: 0.8rem; align-items: center; background: var(--paper); border-left: 6px solid var(--live); padding: 0.7rem 0.9rem; color: var(--ink); text-decoration: none; min-height: 100%; }
+.champions b { font: 600 1.25rem/1.15 var(--display); display: block; }
+.champions small { display: block; color: var(--muted); font-size: 0.9rem; }
+.champions svg { color: #a87900; }
