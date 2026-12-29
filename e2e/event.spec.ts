@@ -111,7 +111,7 @@ test('a whole event, from the first club to the champions', async ({ browser }) 
     await enterDesk(page, url, DESK_PASSWORD, tatami);
     const own = state.bouts.filter((bout) => bout.tatami === tatami);
     await runTatami(page, {
-      bouts, total: own.length, typed, random: randomFrom(tatami), csv: tatami === 2, wait: REAL ? 180_000 : 25_000,
+      bouts, total: own.length, typed, random: randomFrom(tatami), csv: tatami === 2, wait: REAL ? 900_000 : 60_000,
       each: async (done) => {
         if (tatami === 3 && done === 5) await context.setOffline(true); // The wifi of this table dies for 8 bouts.
         if (tatami === 3 && done === 13) {
@@ -125,7 +125,7 @@ test('a whole event, from the first club to the champions', async ({ browser }) 
         }
       },
     });
-    await expect(page.getByText(/sin enviar|enviando/i)).toHaveCount(0, { timeout: 120_000 }); // Everything left the table.
+    await expect(page.getByText(/sin enviar|enviando/i)).toHaveCount(0, { timeout: REAL ? 900_000 : 60_000 }); // Everything left the table. Real Google saves slower than this robot types.
     await context.close();
   }
   waits.sort((a, b) => a - b);
