@@ -18,6 +18,8 @@
 .hero--small .hero__slogan { display: none; }
 .hero--small .facts { margin-top: 0.5rem; font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; }
 .hero--small::before { left: 78%; }
+/* A long address stops before the light blue, where white cannot be read. */
+@media (min-width: 600px) { .hero--small .facts { padding-right: 6rem; } }
 .finder { display: flex; gap: 0.25rem; }
 .finder .input { flex: 1; min-width: 0; min-height: 56px; font-size: 1.1rem; }
 .finder .button { min-height: 56px; }
