@@ -70,8 +70,8 @@ test('a whole event, from the first club to the champions', async ({ browser }) 
   const playing = state.competitors.filter((person) => person.leagueId !== '');
   const random = randomFrom(5);
   const absent = new Set<string>();
-  const markAbsent = async () => {
-    const person = playing[Math.floor(random() * playing.length)]!;
+  const markAbsent = async (who?: AdminState['competitors'][number]): Promise<void> => {
+    const person = who ?? playing[Math.floor(random() * playing.length)]!;
     if (absent.has(person.id)) return markAbsent();
     absent.add(person.id);
     const now = await admin.call('admin.load', {});
@@ -92,7 +92,7 @@ test('a whole event, from the first club to the champions', async ({ browser }) 
         return [{ tab: 'leagues' as const, id, version, record: { ...record, manualOrder: league.tie.competitorIds } }];
       });
       if (changes.length > 0) await admin.call('admin.save', { changes, summary: 'Desempate' }, randomUUID()).catch(() => undefined);
-      if (turn === 4 || turn === 6) await markAbsent();
+      if (turn === 4) await markAbsent();
       await new Promise((done) => setTimeout(done, REAL ? 10_000 : 1500));
     }
   })();
@@ -110,24 +110,37 @@ test('a whole event, from the first club to the champions', async ({ browser }) 
     });
     await enterDesk(page, url, DESK_PASSWORD, tatami);
     const own = state.bouts.filter((bout) => bout.tatami === tatami);
+    // The wifi of one table dies until it has fought a final, and one of the two is marked absent before it comes back.
+    // The script gets everything late, and what was fought still counts.
+    let cut = false;
+    const reconnect = async () => {
+      if (!cut) return;
+      cut = false;
+      await expect(page.getByText(/sin enviar/i).first()).toBeVisible();
+      const final = own.find((bout) => bout.kind === 'final' && typed.has(bout.id));
+      const name = final && await page.locator(`[data-bout="${final.id}"] .desk__red b`).innerText();
+      const finalist = playing.find((person) => person.leagueId === final?.leagueId && fullName(person) === name);
+      console.log(finalist ? `Without internet it fought ${final!.id}, and one finalist is marked absent` : 'It came back before any final');
+      await markAbsent(finalist);
+      await context.setOffline(false);
+    };
     const fight = () => runTatami(page, {
       bouts, total: own.length, typed, random: randomFrom(tatami), csv: tatami === 2, wait: REAL ? 900_000 : 60_000,
       each: async (done) => {
-        if (tatami === 3 && done === 5) await context.setOffline(true); // The wifi of this table dies for 8 bouts.
-        if (tatami === 3 && done === 13) {
-          await expect(page.getByText(/sin enviar/i).first()).toBeVisible();
-          await context.setOffline(false);
-        }
+        if (tatami === 3 && done === 5) await context.setOffline(cut = true);
+        if (tatami === 3 && done >= 13 && own.some((bout) => bout.kind === 'final' && typed.has(bout.id))) await reconnect();
         if (tatami >= 4 && tatami <= 6 && done === 10) {
           const id = own.find((bout) => bout.kind === 'league' && typed.has(bout.id))?.id;
           expect(id, `a finished bout on tatami ${tatami}: ${own.map((bout) => `${bout.kind}${typed.has(bout.id) ? '*' : ''}`).join(' ')}`).toBeDefined();
           await correct(page, id!, randomRounds('league', randomFrom(100 + tatami)), typed);
         }
       },
+      idle: reconnect, // A final can wait for Steve, and without internet his answer never comes.
     });
     // A final that was fought by other people is fought again.
     do {
       await fight();
+      await reconnect();
       await expect(page.getByText(/sin enviar|enviando/i)).toHaveCount(0, { timeout: REAL ? 900_000 : 60_000 }); // Everything left the table. Real Google saves slower than this robot types.
     } while (await decide(page, typed));
     await context.close();

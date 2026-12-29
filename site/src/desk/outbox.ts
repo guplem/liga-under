@@ -25,8 +25,8 @@ export interface Item {
   rebased: number;
   work: SaveWork | FilesWork;
 }
-/** The last answer of the script about a bout. `older` are the versions that it replaced. */
-export interface Kept { bout: PublicBout; older: string[] }
+/** The last answer of the script about a bout. `older` are the versions that it replaced. `other`: somebody else saved it. */
+export interface Kept { bout: PublicBout; older: string[]; other?: true }
 export type Problem =
   | { kind: 'conflict'; item: Item; mine: SaveWork; current: PublicBout; otherRivals: boolean }
   | { kind: 'refused'; item: Item; mine: SaveWork | FilesWork; error: ApiError };
@@ -140,10 +140,10 @@ export function createOutbox(options: OutboxOptions) {
     }
   }
 
-  function keep(bout: PublicBout, older: readonly string[]): void {
+  function keep(bout: PublicBout, older: readonly string[], other?: true): void {
     const before = answers.value[bout.id];
     const known = [...(before?.older ?? []), before?.bout.version, sheetVersion?.(bout.id), ...older];
-    set(ANSWER + bout.id, { bout, older: [...new Set(known)].filter((version) => version !== undefined && version !== bout.version).slice(-12) });
+    set(ANSWER + bout.id, { bout, other, older: [...new Set(known)].filter((version) => version !== undefined && version !== bout.version).slice(-12) });
   }
 
   const savesOf = (boutId: string): SaveItem[] => items.value.filter(isSave).filter((item) => item.work.boutId === boutId);
@@ -169,7 +169,7 @@ export function createOutbox(options: OutboxOptions) {
 
   function takeOther(current: PublicBout): void {
     const own = savesOf(current.id);
-    keep(current, own.map((item) => item.work.version));
+    keep(current, own.map((item) => item.work.version), true);
     for (const item of own) remove(nameOf(item));
   }
 
@@ -181,7 +181,8 @@ export function createOutbox(options: OutboxOptions) {
     if (same && sameResult(mine, current)) return takeOther(current);
     // We only started it, or took the start back: the table sees the bout as it is now.
     if (own.every((other) => other.work.status !== 'finished') && (current.status === 'finished' || !same)) return takeOther(current);
-    if (same && current.status !== 'finished' && item.rebased < 5) return write({ ...item, rebased: item.rebased + 1, work: { ...item.work, version: current.version } });
+    // A bout that was fought counts. A walkover is only an absence: nobody typed it, so nothing is lost.
+    if (same && (current.status !== 'finished' || current.walkover) && item.rebased < 5) return write({ ...item, rebased: item.rebased + 1, work: { ...item.work, version: current.version } });
     write({ ...item, state: 'conflict', error });
   }
 
@@ -278,8 +279,9 @@ export function createOutbox(options: OutboxOptions) {
     let replaced: Item[] = [];
     if (work.kind === 'save') {
       const kept = answers.value[work.boutId];
-      // The bout moved on while the person was typing, but by our own hand.
-      if (!work.overwrite && kept?.older.includes(work.version)) ready = { ...work, version: kept.bout.version };
+      // The bout moved on while the person was typing, but by our own hand and for the same people.
+      // In any other case the script finds the old version, and the person is asked.
+      if (!work.overwrite && kept && !kept.other && sameRivals(work, kept.bout) && kept.older.includes(work.version)) ready = { ...work, version: kept.bout.version };
       replaced = savesOf(work.boutId).filter((item) => work.overwrite || item.state === 'refused');
     }
     write({ seq: replaced[0]?.seq ?? (items.value.at(-1)?.seq ?? 0) + 1, key: crypto.randomUUID(), at: now(), state: 'waiting', rebased: 0, work: ready });
