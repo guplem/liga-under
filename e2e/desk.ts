@@ -25,7 +25,10 @@ export async function typeRounds(page: Page, rounds: Round[]): Promise<void> {
 }
 async function save(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Guardar y pasar al siguiente' }).click();
-  await expect(page.locator('.result'), 'the form closes when the result is complete').toHaveCount(0);
+  await expect(page.locator('.result')).toHaveCount(0).catch(async () => {
+    const boxes = await page.locator('.points').evaluateAll((all) => all.map((box) => (box as HTMLInputElement).value));
+    throw new Error(`The form is still open with ${JSON.stringify(boxes)}: ${await page.locator('.result').innerText()}\nCursor: ${await page.evaluate(() => document.activeElement?.outerHTML)}`);
+  });
 }
 
 /** Fights every bout of the tatami, in order. `each` can do something else before each one, such as cutting the internet. */
