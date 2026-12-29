@@ -46,6 +46,7 @@ if (bout) {
   const change = own ? { status: 'finished' as const, rounds: randomRounds('league', randomFrom(Date.now())) } : { status: 'ongoing' as const, rounds: [] };
   const saved = await script.call('bout.save', { boutId: bout.id, version: bout.version, ...change, origin: 'manual', overwrite: false }, randomUUID());
   saving = Date.now() - start;
+  console.log(`Inside the script, in ms: ${script.trace.map(([name, ms]) => `${name} ${ms}`).join(', ')}`);
   seen = await until(async () => (await sheet.table('bouts')).find((item) => item.id === bout.id)?.version === saved.bout.version, 60_000);
   if (!own) await script.call('bout.save', { boutId: bout.id, version: saved.bout.version, status: 'scheduled', rounds: [], origin: 'manual', overwrite: false }, randomUUID());
 } else {

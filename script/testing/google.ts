@@ -23,6 +23,8 @@ class World {
   meanwhile: (() => void) | null = null;
   writes = 0;
   unsaved = new Set<Book>();
+  /** Of the execution that runs now. */
+  flushes = 0;
   problems: string[] = [];
   books = new Map<string, Book>();
   copies: Book[] = [];
@@ -37,6 +39,7 @@ class World {
     this.unsaved.add(book);
   }
   flush(): void {
+    this.flushes += 1;
     const books = [...this.unsaved];
     this.unsaved.clear();
     const broken = books.find((book) => book.broken);
@@ -68,6 +71,7 @@ class Range {
   }
   private read<T>(get: (cell: Cell | undefined) => T): T[][] {
     this.tab.book.reads.push(this.tab.getName());
+    this.tab.book.cellsRead += this.rows * this.columns;
     return Array.from({ length: this.rows }, (_, r) => Array.from({ length: this.columns }, (_, c) => get(this.tab.grid[this.row + r - 1]?.[this.column + c - 1])));
   }
   getDisplayValues = (): string[][] => this.read((cell) => cell?.value ?? '');
@@ -140,7 +144,8 @@ export class Sheet {
   getRange = (row: number, column: number, rows = 1, columns = 1): Range => new Range(this, row, column, rows, columns);
   insertRowsAfter(after: number, count: number): void {
     this.book.world.wrote(this.book);
-    if (after !== this.maxRows) throw new Error('The fake only adds rows at the end');
+    // Somebody else made the tab longer meanwhile: the new rows go in the middle, as in Google.
+    if (after < this.grid.length) this.grid.splice(after, 0, ...Array.from({ length: count }, () => []));
     this.maxRows += count;
   }
   insertColumnsAfter(_: number, count: number): void {
@@ -166,12 +171,58 @@ export class Sheet {
   }
 }
 
+/**
+ * A book as one execution sees it. Google remembers the size of each tab from the first time that it is used until the
+ * next flush, also when another execution makes it longer meanwhile (seen in run 52633856687).
+ */
+function opened(book: Book): Book {
+  const views = new Map<string, Sheet>();
+  const view = (sheet: Sheet): Sheet => {
+    let rows = 0;
+    let since = -1;
+    const size = () => {
+      if (since !== book.world.flushes) [rows, since] = [sheet.getMaxRows(), book.world.flushes];
+      return rows;
+    };
+    return new Proxy(sheet, {
+      get(target, name) {
+        if (name === 'getMaxRows') return size;
+        const value = Reflect.get(target, name);
+        if (typeof value !== 'function') return value;
+        return (...args: unknown[]) => {
+          size();
+          const result = value.apply(target, args);
+          if (name === 'insertRowsAfter') rows += args[1] as number;
+          if (name === 'deleteRows') rows -= args[1] as number;
+          return result;
+        };
+      },
+    });
+  };
+  const seen = (sheet: Sheet): Sheet => {
+    if (!views.has(sheet.getName())) views.set(sheet.getName(), view(sheet));
+    return views.get(sheet.getName())!;
+  };
+  return new Proxy(book, {
+    get(target, name) {
+      if (name === 'getSheetByName') return (tab: string) => { const sheet = target.getSheetByName(tab); return sheet && seen(sheet); };
+      if (name === 'getSheets') return () => target.getSheets().map(seen);
+      if (name === 'insertSheet') return (tab: string) => seen(target.insertSheet(tab));
+      if (name === 'deleteSheet') return (sheet: Sheet) => { views.delete(sheet.getName()); target.deleteSheet(target.getSheetByName(sheet.getName())!); };
+      const value = Reflect.get(target, name);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+    set: (target, name, value) => Reflect.set(target, name, value),
+  });
+}
+
 export class Book {
   sheets: Sheet[] = [];
   /** Nothing can be written, as when Google fails. */
   broken = false;
   /** The name of the tab of each range that was read. */
   reads: string[] = [];
+  cellsRead = 0;
   private next = 1;
   readonly world: World;
   private readonly id: string;
@@ -268,7 +319,7 @@ export function createGoogle(config: Partial<ScriptConfig> = {}) {
       openById(id: string) {
         const book = world.books.get(id);
         if (!book) throw new Error('You do not have permission to access the requested document.');
-        return book;
+        return opened(book);
       },
       flush: () => world.flush(),
       getUi: () => uiObject,
@@ -341,7 +392,7 @@ export function createGoogle(config: Partial<ScriptConfig> = {}) {
       globalThis.Date = class extends Real { constructor(...parts) { parts.length ? super(...parts) : super(now()); } static now() { return now(); } }; }
       const CONFIG = ${JSON.stringify(settings)};`, context);
     compiled!.runInContext(context);
-    const { writes, inScript } = world;
+    const { writes, inScript, flushes } = world;
     Object.assign(world, { writes: 0, inScript: true });
     try {
       return (context[name] as (event?: unknown) => unknown)(event);
@@ -350,7 +401,7 @@ export function createGoogle(config: Partial<ScriptConfig> = {}) {
         world.flush(); // Google saves what is left when the execution ends.
       } finally {
         if (world.locked) world.problem('The lock was not given back');
-        Object.assign(world, { locked: false, writes, inScript });
+        Object.assign(world, { locked: false, writes, inScript, flushes });
       }
     }
   }

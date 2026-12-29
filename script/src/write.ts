@@ -8,6 +8,7 @@ import { copyAll } from './publish.ts';
 import { needsSetup, setUp } from './setup.ts';
 import type { Store } from './store.ts';
 import type { LogChange } from './table.ts';
+import { step } from './trace.ts';
 
 const WAIT_FOR_LOCK = 25_000;
 
@@ -39,6 +40,10 @@ export interface Write<A extends Action> {
 export function withLock<T>(work: () => T): T {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(WAIT_FOR_LOCK)) throw new Fail({ code: 'busy' });
+  // Google remembers how many rows a tab had before the wait. Another save can have added some, and then the next new rows
+  // would go in the middle of the log, twice as many each time. This makes it look again.
+  SpreadsheetApp.flush();
+  step('wait for the lock');
   try {
     return work();
   } finally {
@@ -102,11 +107,13 @@ export function runWrite<A extends Action>(write: Write<A>, request: Request<A>)
   return withLock(() => {
     refresh(properties);
     request.session();
+    step('properties');
     if (!write.prepare || revision !== properties.REVISION) store.forget();
     else store.forget('public.bouts');
 
     const log = store.log();
     const before = key === '' ? null : log.find(key);
+    step('find the key');
     if (before) {
       if (before.action !== action) throw badRequest('key');
       if (before.answer === undefined) throw notFound('key');
@@ -115,12 +122,15 @@ export function runWrite<A extends Action>(write: Write<A>, request: Request<A>)
 
     const line = { id: `L${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString() };
     const saved = write.run(request, line);
+    step('change');
     log.append({ ...line, who: discreet(saved.who, store, []), action, summary: discreet(saved.summary, store, saved.changes), key, changes: saved.changes, answer: saved.answer, undo: saved.undo !== false });
     SpreadsheetApp.flush(); // From here on it is saved, whatever happens to the copy.
+    step('log and flush');
 
     if (!write.quiet) bump(properties);
     const canBeSeen = properties.PENDING || saved.publish || store.config().published || saved.changes.some((change) => change.tab === 'config');
     if (canBeSeen) tryCopy(store, properties, saved.publish);
+    step('public copy');
     return reply(saved.answer, line);
   });
 }
