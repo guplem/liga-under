@@ -1,0 +1,52 @@
+name: Site of both environments
+# GitHub Pages is one package: production at the root, and the test site in /test/. Each part comes from its own commit.
+on:
+  workflow_call:
+    inputs:
+      production: { type: string, required: true }
+      test: { type: string, required: true }
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.production }}', path: production, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.test }}', path: test, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Build both
+        env:
+          PRODUCTION_SHEET: ${{ vars.PUBLIC_SHEET_ID_PRODUCTION }}
+          PRODUCTION_SCRIPT: ${{ vars.DEPLOYMENT_ID_PRODUCTION }}
+          TEST_SHEET: ${{ vars.PUBLIC_SHEET_ID_TEST }}
+          TEST_SCRIPT: ${{ vars.DEPLOYMENT_ID_TEST }}
+        run: |
+          set -euo pipefail
+          build() { # folder environment sheet script target
+            if [ ! -f "$1/package.json" ]; then # The page before the platform existed.
+              mkdir -p "$5"; cp "$1"/*.html "$5"; return
+            fi
+            (cd "$1" && npm ci --silent && \
+              VITE_ENVIRONMENT="$2" VITE_REVISION="$(git rev-parse --short HEAD)" \
+              VITE_SHEET_URL="https://docs.google.com/spreadsheets/d/$3" VITE_SCRIPT_URL="https://script.google.com/macros/s/$4/exec" \
+              npm run build:site)
+            mkdir -p "$5"; cp -r "$1/dist/site/." "$5"
+          }
+          build production PRODUCTION "$PRODUCTION_SHEET" "$PRODUCTION_SCRIPT" out & first=$!
+          build test TEST "$TEST_SHEET" "$TEST_SCRIPT" out-test & second=$!
+          wait $first; wait $second
+          mv out-test out/test
+          touch out/.nojekyll
+          # Google needs these two pages of the deployment app.
+          test -s out/privacy.html && test -s out/terms.html
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: out }
+      - id: pages
+        uses: actions/deploy-pages@v5

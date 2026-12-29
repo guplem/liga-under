@@ -1,0 +1,58 @@
+name: Go back
+# Puts an earlier version of the site and the script in production. Test does not change. No data is lost: the Sheet stays.
+on:
+  workflow_dispatch:
+    inputs:
+      to: { type: string, default: previous, description: 'previous, or a tag such as production-20270601-101500' }
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    outputs: { production: '${{ steps.find.outputs.production }}', test: '${{ steps.find.outputs.test }}' }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0, persist-credentials: false }
+      - id: find
+        env: { TO: '${{ inputs.to }}' }
+        run: |
+          set -euo pipefail
+          now=$(git rev-parse 'refs/tags/production^{commit}')
+          if [ "$TO" = previous ]; then
+            # The newest version that is older than the one of now, in the order in which they reached production.
+            commit=''
+            seen=no
+            for tag in $(git tag -l 'production-*' --sort=-refname); do
+              this=$(git rev-parse "refs/tags/$tag^{commit}")
+              if [ "$this" = "$now" ]; then seen=yes; elif [ "$seen" = yes ]; then commit=$this; break; fi
+            done
+          else
+            commit=$(git rev-parse "refs/tags/$TO^{commit}")
+          fi
+          [ -n "$commit" ] || { echo "::error::There is no earlier version."; exit 1; }
+          echo "Going back from ${now:0:7} to ${commit:0:7}" >> "$GITHUB_STEP_SUMMARY"
+          echo "production=$commit" >> "$GITHUB_OUTPUT"
+          echo "test=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  script:
+    needs: find
+    uses: ./.github/workflows/script.yml
+    with: { environment: PRODUCTION, ref: '${{ needs.find.outputs.production }}' }
+    secrets: inherit
+  site:
+    needs: [find, script]
+    uses: ./.github/workflows/site.yml
+    with: { production: '${{ needs.find.outputs.production }}', test: '${{ needs.find.outputs.test }}' }
+  check:
+    needs: [find, site]
+    uses: ./.github/workflows/production.yml
+    with: { ref: '${{ needs.find.outputs.production }}' }
+  remember:
+    needs: [find, check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ needs.find.outputs.production }}' }
+      - run: git tag -f production && git push -f origin refs/tags/production

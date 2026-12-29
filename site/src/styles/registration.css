@@ -1,0 +1,30 @@
+/* Club registration. The pieces come from base.css. */
+.reg { max-width: 40rem; gap: 1.25rem; }
+.reg-ghost { min-height: 6rem; }
+.reg-where ol { display: flex; gap: 0.25rem; margin-top: 0.4rem; }
+.reg-where li { flex: 1 1 auto; border-top: 6px solid var(--line); padding-top: 0.2rem; font-size: 0.875rem; color: var(--muted); }
+.reg-where li.is-done { border-color: var(--brand); }
+.reg-where li[aria-current] { color: var(--ink); font-weight: 700; }
+.reg-set { border: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.reg-set legend { margin-bottom: 0.4rem; }
+.reg-date { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 0.6rem; }
+.reg-date .field > label { font-weight: 400; font-size: 0.92rem; }
+.reg-clubs { display: flex; flex-direction: column; max-height: 19rem; overflow-y: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.reg-clubs li + li { border-top: 1px solid var(--line); }
+.reg-clubs button { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.8rem; border: 0; background: none; text-align: left; cursor: pointer; }
+.reg-clubs button:hover { background: var(--blue-soft); }
+.reg-list { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); list-style: none; }
+.reg-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; padding: 0.55rem 0.8rem; overflow-wrap: anywhere; }
+.reg-list li + li { border-top: 1px solid var(--line); }
+.reg-block { display: block; }
+.reg-conditions { list-style: disc; padding-left: 1.2rem; }
+.reg-total { font-size: 1.3rem; font-weight: 700; }
+.reg-amount { font: 700 3rem/1.1 var(--display); }
+.reg-amount span { display: block; font: 600 1rem/1.5 var(--body); }
+.reg-pay { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.reg-pay > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 0.75rem; padding: 0.55rem 0.8rem; }
+.reg-pay > div + div { border-top: 1px solid var(--line); }
+.reg-pay dt { grid-column: 1; font-size: 0.875rem; color: var(--muted); }
+.reg-pay dd { grid-column: 1; font-weight: 600; overflow-wrap: anywhere; }
+.reg-pay button { grid-column: 2; grid-row: 1 / span 2; }
+.reg-device { font-size: 0.92rem; }

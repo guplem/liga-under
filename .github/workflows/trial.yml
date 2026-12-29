@@ -1,0 +1,23 @@
+name: Trial on the test environment
+# Logs in, saves one result and sees it in the public Sheet, with the real Google.
+on:
+  workflow_call:
+    inputs:
+      ref: { type: string, required: true }
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.ref }}', persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node tools/trial.ts
+        env:
+          SCRIPT_URL: https://script.google.com/macros/s/${{ vars.DEPLOYMENT_ID_TEST }}/exec
+          SHEET_URL: https://docs.google.com/spreadsheets/d/${{ vars.PUBLIC_SHEET_ID_TEST }}
+          E2E_PASSWORD_TEST: ${{ secrets.E2E_PASSWORD_TEST }}

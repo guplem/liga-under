@@ -1,0 +1,66 @@
+import { texts } from '../ui/i18n.ts';
+
+const es = {
+  menu: { home: 'Inicio', bouts: 'Combates', leagues: 'Ligas', people: 'Competidores' },
+  slogan: 'Más experiencia. Más combate. Más taekwondo.',
+  dateOpen: 'Fecha por anunciar', placeOpen: 'Lugar por anunciar', map: 'Cómo llegar',
+  registration: {
+    title: 'La inscripción está abierta', text: 'Cada club apunta a sus competidores en una sola visita. Todos pelean 3 combates de liga, y los dos mejores, la final.',
+    closes: (date: string) => `Último día: ${date}.`, button: 'Inscribir a mi club',
+  },
+  waiting: { title: 'Pronto abrimos la inscripción', text: 'Cuando abra, los clubes podrán apuntar a sus competidores desde aquí.', closed: 'La inscripción está cerrada', closedText: 'El sorteo se publica aquí 2 o 3 días antes del torneo.' },
+  search: { label: 'Busca un nombre o un club', button: 'Buscar' },
+  draw: { title: 'El sorteo está publicado', text: 'Busca a tu competidor: verás su liga, su tatami y cuántos combates hay antes del suyo.' },
+  live: { title: 'Ahora en los tatamis', all: 'Todos los combates' },
+  finished: { title: 'Campeones', text: (n: number) => `${n} ligas terminadas.` },
+  tatamiDone: 'Tatami terminado', nextUp: 'Siguiente',
+  howTitle: 'Así funciona',
+  how: ['Cada peso y nivel forma una liga.', 'Todos pelean 3 combates de 2 asaltos. Cada asalto ganado suma 1 punto.', 'Los dos primeros pelean la final, al mejor de 3 asaltos.'],
+  sponsors: 'Con el apoyo de', archive: 'Primera edición, junio de 2026', privacy: 'Privacidad', contact: 'Contacto', referees: 'Mesa de árbitros',
+  updated: (seconds: number) => (seconds < 60 ? `Actualizado hace ${seconds} s` : `Actualizado hace ${Math.round(seconds / 60)} min`),
+  failing: 'Sin conexión con los resultados. Reintentando.',
+  live_: 'En directo',
+};
+const ca: typeof es = {
+  menu: { home: 'Inici', bouts: 'Combats', leagues: 'Lligues', people: 'Competidors' },
+  slogan: 'Més experiència. Més combat. Més taekwondo.',
+  dateOpen: 'Data per anunciar', placeOpen: 'Lloc per anunciar', map: 'Com arribar-hi',
+  registration: {
+    title: 'La inscripció és oberta', text: 'Cada club apunta els seus competidors en una sola visita. Tothom fa 3 combats de lliga, i els dos millors, la final.',
+    closes: (date) => `Últim dia: ${date}.`, button: 'Inscriure el meu club',
+  },
+  waiting: { title: 'Aviat obrim la inscripció', text: 'Quan obri, els clubs podran apuntar els seus competidors des d’aquí.', closed: 'La inscripció és tancada', closedText: 'El sorteig es publica aquí 2 o 3 dies abans del torneig.' },
+  search: { label: 'Cerca un nom o un club', button: 'Cerca' },
+  draw: { title: 'El sorteig és publicat', text: 'Cerca el teu competidor: veuràs la seva lliga, el seu tatami i quants combats hi ha abans del seu.' },
+  live: { title: 'Ara als tatamis', all: 'Tots els combats' },
+  finished: { title: 'Campions', text: (n) => `${n} lligues acabades.` },
+  tatamiDone: 'Tatami acabat', nextUp: 'Següent',
+  howTitle: 'Així funciona',
+  how: ['Cada pes i nivell forma una lliga.', 'Tothom fa 3 combats de 2 assalts. Cada assalt guanyat suma 1 punt.', 'Els dos primers fan la final, al millor de 3 assalts.'],
+  sponsors: 'Amb el suport de', archive: 'Primera edició, juny de 2026', privacy: 'Privacitat', contact: 'Contacte', referees: 'Taula d’àrbitres',
+  updated: (seconds) => (seconds < 60 ? `Actualitzat fa ${seconds} s` : `Actualitzat fa ${Math.round(seconds / 60)} min`),
+  failing: 'Sense connexió amb els resultats. Ho tornem a provar.',
+  live_: 'En directe',
+};
+const en: typeof es = {
+  menu: { home: 'Home', bouts: 'Bouts', leagues: 'Leagues', people: 'Competitors' },
+  slogan: 'More experience. More fighting. More taekwondo.',
+  dateOpen: 'Date to be announced', placeOpen: 'Place to be announced', map: 'Get directions',
+  registration: {
+    title: 'Registration is open', text: 'Each club enters all its competitors in one visit. Everybody fights 3 league bouts, and the best two fight the final.',
+    closes: (date) => `Last day: ${date}.`, button: 'Register my club',
+  },
+  waiting: { title: 'Registration opens soon', text: 'When it opens, clubs can enter their competitors here.', closed: 'Registration is closed', closedText: 'The draw appears here 2 or 3 days before the tournament.' },
+  search: { label: 'Search a name or a club', button: 'Search' },
+  draw: { title: 'The draw is published', text: 'Find your competitor: you will see the league, the tatami and how many bouts come before.' },
+  live: { title: 'On the tatamis now', all: 'All the bouts' },
+  finished: { title: 'Champions', text: (n) => `${n} leagues finished.` },
+  tatamiDone: 'Tatami finished', nextUp: 'Next',
+  howTitle: 'How it works',
+  how: ['Each weight and level is one league.', 'Everybody fights 3 bouts of 2 rounds. Each round won gives 1 point.', 'The first two fight the final, best of 3 rounds.'],
+  sponsors: 'Supported by', archive: 'First edition, June 2026', privacy: 'Privacy', contact: 'Contact', referees: 'Referee desk',
+  updated: (seconds) => (seconds < 60 ? `Updated ${seconds} s ago` : `Updated ${Math.round(seconds / 60)} min ago`),
+  failing: 'No connection to the results. Trying again.',
+  live_: 'Live',
+};
+export const publicTexts = () => texts({ es, ca, en });

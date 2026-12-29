@@ -1,0 +1,31 @@
+# Decisions
+
+**[S]** comes from Steve and is fixed. **[A]** was decided while building: it can change, and `docs/change-a-rule.md` says where.
+
+## Competition
+
+- **[S]** One league for each age, sex, weight and level. 3 league bouts of 2 rounds for everybody, and a draw is allowed. 1 league point for each round won. Order: rounds won, then point difference. Final between the first two, best of 3, apart from the table. The rival of an absent person wins. Bout numbers never move. Blue left, red right. The public never sees a time.
+- **[A]** After the point difference: points scored, then the direct bout, then Steve. With 3 or more people level, the direct bouts decide only when all of them met.
+- **[A]** In an odd league one person has a fourth bout, always the last one of that person. It counts only for the rival. For the direct bout of a tie it counts for both, because it did happen.
+- **[A]** 3 people: 5 bouts, with repeated rivals. 2 people: only the final. 1 person: the draw cannot be published.
+- **[A]** First of the league in blue. The third of the table gets the bronze. In a league of 2 there is no bronze.
+- **[A]** A walkover is 2 rounds to 0, and 0-0 in points. A bout that already started but has no result is also a walkover when somebody is marked absent. With two absent rivals nobody wins and both count a loss.
+- **[A]** The absence is never written inside the bouts: it is applied when they are read. So it can always be undone.
+- **[A]** A final that already started keeps its two people, even if a correction changes the table. The panel shows it as a problem.
+- **[A]** A tie is shown to Steve only when it decides a finalist or the bronze.
+- **[A]** The draw avoids rivals of the same club when it can, never repeats a rival from 4 people up, and keeps each league connected.
+- **[A]** The age comes from the year of birth and the year of the event date. While there is no date, from the cell "Año de la competición" (2027).
+
+## Data and access
+
+- **[A]** The desk reads the public Sheet, like everybody, and only writes through the script. It is faster, and it keeps working while the script is busy.
+- **[A]** The version of a row is a hash of its content and not a counter. So a cell changed by hand also counts as a change.
+- **[A]** Statistics of a Daedo file are public with the bout. The files are not.
+- **[A]** The price is public. The bank account is not: a club sees it when it finishes its registration.
+- **[A]** Wrong passwords wait longer each time, up to 20 seconds, and the page tries again by itself. A longer block would let anybody keep the referees out.
+- **[A]** The privacy text of the competitors is `privacidad.html`. `privacy.html` and `terms.html` belong to the deployment app, and Google needs them.
+
+## Work
+
+- **[A]** Agents work in one checkout with separate files, not in worktrees: the sandbox of this computer does not allow the second.
+- **[A]** The site of production is built again from its tag in each deployment, because GitHub Pages is one package for both environments. No built file is stored in Git.

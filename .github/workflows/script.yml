@@ -1,0 +1,57 @@
+name: Script of one environment
+# Uploads the Google script and updates its deployment. The address never changes.
+on:
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }
+      ref: { type: string, required: true }
+      force: { type: boolean, default: false }
+permissions:
+  contents: read
+jobs:
+  script:
+    name: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      REVISION_REF: ${{ inputs.ref }}
+      FORCE: ${{ inputs.force }}
+      PUBLIC_SHEET_ID: ${{ vars[format('PUBLIC_SHEET_ID_{0}', inputs.environment)] }}
+      SCRIPT_ID: ${{ vars[format('SCRIPT_ID_{0}', inputs.environment)] }}
+      DEPLOYMENT_ID: ${{ vars[format('DEPLOYMENT_ID_{0}', inputs.environment)] }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.ref }}', persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build:script
+      - id: need
+        name: Does the script need an update?
+        run: node tools/deploy.ts need
+      - if: steps.need.outputs.upload == 'true'
+        run: npm install --global @google/clasp@3.4.1
+      - name: Upload and deploy
+        if: steps.need.outputs.upload == 'true'
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          PRIVATE_SHEET_ID: ${{ secrets[format('PRIVATE_SHEET_ID_{0}', inputs.environment)] }}
+          CSV_SHEET_ID: ${{ secrets[format('CSV_SHEET_ID_{0}', inputs.environment)] }}
+          # Only the test script gets a second admin password.
+          TEST_PASSWORD: ${{ inputs.environment == 'TEST' && secrets.E2E_PASSWORD_TEST || '' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$HOME/.clasprc.json" dist/script/config.js' EXIT
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          unset CLASPRC_JSON
+          node tools/deploy.ts config
+          jq -n --arg id "$SCRIPT_ID" '{scriptId: $id, rootDir: "dist/script"}' > .clasp.json
+          clasp push --force
+          clasp update-deployment --description "$(git rev-parse --short HEAD)" "$DEPLOYMENT_ID"
+          count=$(clasp --json list-versions | jq length || echo 0)
+          echo "Versions saved: $count of 200" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$count" -ge 150 ]; then echo "::warning::The script has $count of its 200 versions. See docs/recovery.md."; fi
+      - name: Wait until the address answers with this version
+        run: node tools/deploy.ts wait

@@ -1,0 +1,54 @@
+name: Deploy
+# A merge to main goes to the test environment, is tried there for real, and then goes to production.
+# If the trial fails, production does not change. With the variable FREEZE_PRODUCTION = on, production changes only by hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force: { type: boolean, default: false, description: Upload the scripts even when they did not change }
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+    permissions: { contents: read }
+  versions:
+    runs-on: ubuntu-latest
+    outputs: { production: '${{ steps.tag.outputs.production }}' }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: tag
+        run: echo "production=$(git rev-parse --verify -q 'refs/tags/production^{commit}')" >> "$GITHUB_OUTPUT"
+  test-script:
+    needs: check
+    uses: ./.github/workflows/script.yml
+    with: { environment: TEST, ref: '${{ github.sha }}', force: '${{ inputs.force || false }}' }
+    secrets: inherit
+  test-site:
+    needs: [versions, test-script]
+    uses: ./.github/workflows/site.yml
+    with: { production: '${{ needs.versions.outputs.production }}', test: '${{ github.sha }}' }
+  trial:
+    needs: test-site
+    uses: ./.github/workflows/trial.yml
+    with: { ref: '${{ github.sha }}' }
+    secrets: inherit
+  production-script:
+    needs: trial
+    if: vars.FREEZE_PRODUCTION != 'on' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/script.yml
+    with: { environment: PRODUCTION, ref: '${{ github.sha }}', force: '${{ inputs.force || false }}' }
+    secrets: inherit
+  production-site:
+    needs: production-script
+    uses: ./.github/workflows/site.yml
+    with: { production: '${{ github.sha }}', test: '${{ github.sha }}' }
+  production-check:
+    needs: production-site
+    uses: ./.github/workflows/production.yml
+    with: { ref: '${{ github.sha }}', tag: true }
