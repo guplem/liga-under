@@ -32,7 +32,7 @@ jobs:
   test-site:
     needs: [versions, test-script]
     uses: ./.github/workflows/site.yml
-    with: { production: '${{ needs.versions.outputs.production }}', test: '${{ github.sha }}' }
+    with: { production: '${{ needs.versions.outputs.production }}', test: '${{ github.sha }}', name: pages-test }
   trial:
     needs: test-site
     uses: ./.github/workflows/trial.yml
@@ -47,7 +47,7 @@ jobs:
   production-site:
     needs: production-script
     uses: ./.github/workflows/site.yml
-    with: { production: '${{ github.sha }}', test: '${{ github.sha }}' }
+    with: { production: '${{ github.sha }}', test: '${{ github.sha }}', name: pages-production }
   production-check:
     needs: production-site
     uses: ./.github/workflows/production.yml
