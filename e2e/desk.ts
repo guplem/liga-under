@@ -49,7 +49,9 @@ export async function runTatami(page: Page, options: { bouts: Map<string, Bout>;
     const bout = bouts.get(id)!;
     const rounds = randomRounds(bout.kind, random);
     if (csv && done % 3 === 0) {
-      const names = await page.locator('.result__sides .side__name').allTextContents();
+      const sides = page.locator('.result__sides .side__name');
+      await expect(sides).toHaveCount(2);
+      const names = await sides.allTextContents();
       const files = daedoBout(rounds.map((round) => [`${round.blue}-${round.red}`, ['BLUE_HEAD_POINT', 'RED_BODY_POINT']]), rounds.map((round, i) => `${i + 1}:${roundWinner(round)!.toUpperCase()};`).join(''), { blue: names[0]!.toUpperCase(), red: names[1]!.toUpperCase() });
       await page.locator('#csv-files').setInputFiles(files.map((file) => ({ name: file.name, mimeType: 'text/csv', buffer: Buffer.from(file.text) })));
       await expect(page.locator('.points').first()).toHaveValue(String(rounds[0]!.blue));
