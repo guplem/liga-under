@@ -111,6 +111,17 @@ describe('a result', () => {
 });
 
 describe('a long log', () => {
+  it('that another save makes longer meanwhile keeps its lines together, in order', () => {
+    start();
+    const log = event.google.books.private.getSheetByName('Registro')!;
+    const old = structuredClone(log.grid[1]!);
+    const last = log.getMaxRows(); // The next line needs more rows.
+    for (let row = log.getLastRow(); row < last; row++) log.grid[row] = structuredClone(old);
+    event.google.meanwhile = () => good(event.save('CF-29-A.2', ['7-2', '7-2'], { key: 'the-other-desk' }));
+    good(event.save(BOUT, ['5-2', '5-2'], { key: 'the-slow-desk' }));
+    expect(log.rows().slice(last).map((row) => row[5])).toEqual(['the-other-desk', 'the-slow-desk']);
+  });
+
   it('does not make a save slower, and a repeated key is still saved once', () => {
     start();
     const { private: book } = event.google.books;
@@ -123,7 +134,7 @@ describe('a long log', () => {
     const log = book.getSheetByName('Registro')!;
     const old = structuredClone(log.grid[1]!);
     log.insertRowsAfter(log.getMaxRows(), 20_000);
-    while (log.grid.length < 20_000) log.grid.push(old);
+    for (let row = log.getLastRow(); row < 20_000; row++) log.grid[row] = structuredClone(old);
 
     const first = event.save(BOUT, ['9-0', '9-0'], { key: 'device-one-1' });
     const lines = logged().length;

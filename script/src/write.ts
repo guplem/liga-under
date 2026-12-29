@@ -40,6 +40,9 @@ export interface Write<A extends Action> {
 export function withLock<T>(work: () => T): T {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(WAIT_FOR_LOCK)) throw new Fail({ code: 'busy' });
+  // Google remembers how many rows a tab had before the wait. Another save can have added some, and then the next new rows
+  // would go in the middle of the log, twice as many each time. This makes it look again.
+  SpreadsheetApp.flush();
   step('wait for the lock');
   try {
     return work();
