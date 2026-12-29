@@ -15,7 +15,7 @@ jobs:
   site:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url || steps.again.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v7
         with: { ref: '${{ inputs.production }}', path: production, persist-credentials: false }
@@ -51,5 +51,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with: { path: out, name: '${{ inputs.name }}' }
       - id: pages
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with: { artifact_name: '${{ inputs.name }}' }
+      # Sometimes GitHub does not find yet the package that it has just received.
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 45
+      - id: again
+        if: steps.pages.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with: { artifact_name: '${{ inputs.name }}' }

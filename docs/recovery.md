@@ -5,6 +5,7 @@ Production: https://triunitystudios.com/liga-under/. Test: the same address with
 | What you see | What to do |
 | --- | --- |
 | A new version broke something | Run **Go back**. It puts the version before in production, script and site. The Sheet does not change. |
+| A deployment stopped with an error of GitHub, such as "No artifacts named" | Open the run and press *Re-run failed jobs*. Production keeps the version that it had. |
 | The event is in 2 days | Set the repository variable `FREEZE_PRODUCTION` to `on`. Merges then stop at the test environment. **Deploy**, run by hand, still changes production. |
 | The page says "Sin conexión con los resultados" to everybody | Google limits the readers for some minutes. The pages wait longer and keep the last data. The desks keep saving. Nothing to do. |
 | Results do not reach the public page | Panel, *Resumen*: "copia pública pendiente". Press *Copiar ahora*. The script also tries every 5 minutes. |
