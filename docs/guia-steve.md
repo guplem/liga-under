@@ -47,4 +47,4 @@ Si después de publicar cambias el sorteo, el panel te dice antes qué combates 
 2. **Ajustes → Después del evento:** primero *Guardar copia de archivo*. Después *Borrar datos privados*: teléfonos, correos, fechas de nacimiento y licencias. Los resultados se quedan en la web.
 3. **La copia de archivo sí guarda los datos privados.** Está en el Google Drive de Guillem. Borradla a mano cuando ya no haga falta.
 
-**Lo que todavía tienes que decidir** está en *Ajustes*, con un valor provisional: el precio, los tatamis, los pesos y las tallas de peto de cada peso (en la hoja privada, pestaña *Pesos*).
+**Lo que todavía tienes que decidir** está en *Ajustes*, con un valor provisional: el precio, los tatamis, los pesos y las tallas de peto de cada peso (en la hoja privada, pestaña *Categorías*).
