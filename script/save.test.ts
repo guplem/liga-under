@@ -107,6 +107,26 @@ describe('a result', () => {
     good(event.save(BOUT, ['5-2', '5-2']));
     expect(secret.reads.filter((name) => name !== 'Registro').sort()).toEqual(['Combates', 'Competidores', 'Configuración', 'Ligas']);
     expect(open.reads).toEqual(['Combates']);
+    // What changes seldom is remembered for the next saves.
+    secret.reads = [];
+    good(event.save('CF-29-A.2', ['7-2', '7-2']));
+    expect(secret.reads.sort()).toEqual(['Combates', 'Registro', 'Registro']);
+  });
+
+  it('knows at once what Steve changed by hand, also when the lock was taken for his change', () => {
+    start();
+    good(event.save(BOUT, ['5-2', '5-2']));
+    const absent = (id: string, value: string) => event.google.edit('Competidores', id, 'Ausente', value);
+    const walkovers = (id: string) => event.bouts().filter((bout) => bout.walkover && [bout.blueId, bout.redId].includes(id)).length;
+    absent('X005', 'sí');
+    good(event.save('CF-29-A.2', ['7-2', '7-2']));
+    expect(walkovers('X005')).toBe(3);
+    event.google.busy = true;
+    absent('X009', 'sí');
+    event.google.busy = false;
+    expect(walkovers('X009')).toBe(0);
+    good(event.save('CF-29-A.3', ['7-2', '7-2']));
+    expect(walkovers('X009')).toBe(3);
   });
 });
 

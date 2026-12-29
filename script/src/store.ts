@@ -22,6 +22,12 @@ function blank(tab: Tab<any>): Record<string, unknown> {
   return item;
 }
 
+/** How long a tab that changes seldom is remembered, in seconds. A change by hand that Google does not tell, such as a deleted row, waits this long. */
+const REMEMBERED = 600;
+/** Google keeps 100 KB in each entry of its memory. */
+const ROWS_IN_ENTRY = 150;
+const MAX_ENTRIES = 10;
+
 export class Store {
   private readonly books = new Map<BookKey, GoogleAppsScript.Spreadsheet.Spreadsheet>();
   private readonly kept = new Map<string, unknown>();
@@ -36,6 +42,34 @@ export class Store {
 
   /** Nothing in memory was read before this moment, in ms. */
   since = Date.now();
+
+  /** With it, a tab can come from the memory of Google, if it was read since this revision began. */
+  private revision: string | undefined;
+  /** A save reads this way what it does not write. Every change that is not a result makes a new revision. */
+  recall<T>(revision: string | undefined, read: () => T): T {
+    this.revision = revision;
+    try {
+      return read();
+    } finally {
+      this.revision = undefined;
+    }
+  }
+  private cells(sheet: Sheet, name: string): string[][] {
+    if (this.revision === undefined) return sheet.getDataRange().getDisplayValues();
+    const cache = CacheService.getScriptCache();
+    const keys = Array.from({ length: MAX_ENTRIES }, (_, i) => `tab:${name}:${this.revision}:${i}`);
+    const kept = cache.getAll(keys);
+    const count = Number(kept[keys[0]!]?.split('|', 1)[0] ?? 0);
+    const parts = keys.slice(0, count).map((key) => kept[key]);
+    if (count > 0 && parts.every((part) => part !== undefined)) return parts.flatMap((part) => JSON.parse(part!.slice(part!.indexOf('|') + 1)) as string[][]);
+
+    const raw = sheet.getDataRange().getDisplayValues();
+    const entries = Math.ceil(raw.length / ROWS_IN_ENTRY);
+    try {
+      if (entries <= MAX_ENTRIES) cache.putAll(Object.fromEntries(keys.slice(0, entries).map((key, i) => [key, `${entries}|${JSON.stringify(raw.slice(i * ROWS_IN_ENTRY, (i + 1) * ROWS_IN_ENTRY))}`])), REMEMBERED);
+    } catch { /* Too big for it. The next save reads the Sheet again. */ }
+    return raw;
+  }
 
   /** The tabs named, or all, are read again the next time. */
   forget(...names: string[]): void {
@@ -63,12 +97,12 @@ export class Store {
     return this.keep(key, () => {
       const tab = PRIVATE_TABS[key] as unknown as Tab<PrivateRecords[K]>;
       const sheet = this.sheet('private', tab.name);
-      return new Table<PrivateRecords[K]>(key, tab, sheet, sheet.getDataRange().getDisplayValues(), () => this.lastGood(key));
+      return new Table<PrivateRecords[K]>(key, tab, sheet, this.cells(sheet, key), () => this.lastGood(key));
     });
   }
   settings = (): SettingsTab => this.keep('config', () => {
     const sheet = this.sheet('private', CONFIG_TAB.name);
-    return new SettingsTab(sheet, sheet.getDataRange().getDisplayValues(), () => new Map(this.published('event').raw.map((cells) => [cells[0]!, cells[1] ?? ''])));
+    return new SettingsTab(sheet, this.cells(sheet, 'config'), () => new Map(this.published('event').raw.map((cells) => [cells[0]!, cells[1] ?? ''])));
   });
   config = (): EventConfig => this.settings().config;
   log = (): Log => this.keep('log', () => new Log(this.sheet('private', LOG_TAB.name)));

@@ -22,9 +22,21 @@ must(state.weights.every((weight) => /^[-+]\d+$/.test(weight.label)), 'A weight 
 must(state.competitors.every((person) => /^\d{4}-\d\d-\d\d$/.test(person.birthDate)), 'A birth date changed its form');
 say(`Texts stay texts: ${state.weights.length} weights and ${state.competitors.length} birth dates.`);
 
-// Ten saves at once: every one is saved, once.
 const ten = state.bouts.filter((bout) => bout.kind === 'league' && bout.status === 'finished' && bout.rounds.length === 2).slice(0, 10);
 must(ten.length === 10, 'Run a rehearsal first: ten finished bouts are needed');
+// One save alone, as in a real event, with the log of the whole event.
+const alone: number[] = [];
+let inside = '';
+for (const [i, bout] of ten.slice(0, 5).entries()) {
+  const start = Date.now();
+  const { version } = (await script.call('bout.save', { boutId: bout.id, version: bout.version, status: 'finished', rounds: bout.rounds, origin: 'manual', overwrite: false }, randomUUID())).bout;
+  alone.push(Date.now() - start);
+  Object.assign(ten[i]!, { version });
+  inside = script.trace.map(([name, ms]) => `${name} ${ms}`).join(', ');
+}
+say(`One save alone, five times: ${alone.map(seconds).join(', ')}. The last one inside the script, in ms: ${inside}.`);
+
+// Ten saves at once: every one is saved, once.
 const times = await Promise.all(ten.map(async (bout, i) => {
   const start = Date.now();
   await script.call('bout.save', { boutId: bout.id, version: bout.version, status: 'finished', rounds: [{ blue: 20 + i, red: 1, winner: null }, { blue: 1, red: 20 + i, winner: null }], origin: 'manual', overwrite: false }, randomUUID());
