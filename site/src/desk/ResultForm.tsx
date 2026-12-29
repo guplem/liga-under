@@ -1,5 +1,5 @@
 // The points of each round. The page says who wins; the referee only decides when the points are level or do not decide.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoutKind, Round, Side } from '../../../shared/model.ts';
 import { checkResult, outcome, roundWinner } from '../../../shared/results.ts';
 import type { PublicBout } from '../../../shared/tabs.ts';
@@ -43,7 +43,8 @@ export function ResultForm({ bout, people, rounds, children, onSave, onCancel, o
     setDrafts([0, 1, 2].map((i) => toDraft(rounds[i])));
     afterPaint(() => missing()?.focus());
   }, [rounds]);
-  useEffect(() => { steps()[0]?.focus(); }, [bout.id]);
+  // Before the screen is painted: later, it would take the cursor from somebody who already types in another box.
+  useLayoutEffect(() => { steps()[0]?.focus(); }, [bout.id]);
 
   // The keyboard walks over the boxes, the choice of a level round, and the button that saves.
   const steps = () => [...form.current?.querySelectorAll<HTMLElement>('.points, .pick:not(:has([aria-pressed=true])) button:first-child, [type=submit]') ?? []];
@@ -73,7 +74,7 @@ export function ResultForm({ bout, people, rounds, children, onSave, onCancel, o
   const total = check?.ok ? outcome(result) : null;
   const sentence = full ? resultSentence(bout.kind, result, people) : null;
   const problem = !full ? (shown === 3 && isFull(drafts[0]!) && isFull(drafts[1]!) ? t.third : t.missing) : check && !check.ok ? t.level : null;
-  const change = (index: number, part: Partial<Draft>) => setDrafts(drafts.map((draft, i) => (i === index ? { ...draft, ...part } : draft)));
+  const change = (index: number, part: Partial<Draft>) => setDrafts((now) => now.map((draft, i) => (i === index ? { ...draft, ...part } : draft)));
   const type = (index: number, side: Side, text: string) => change(index, { [side]: text.replace(/\D/g, '').slice(0, 2), winner: null });
   const names = { blue: w.blue.toUpperCase(), red: w.red.toUpperCase() };
 

@@ -23,7 +23,10 @@ export async function typeRounds(page: Page, rounds: Round[]): Promise<void> {
     if (round.winner) await page.locator('.result__round').nth(i).locator(`.pick__${round.winner}`).click();
   }
 }
-const save = (page: Page) => page.getByRole('button', { name: 'Guardar y pasar al siguiente' }).click();
+async function save(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Guardar y pasar al siguiente' }).click();
+  await expect(page.locator('.result'), 'the form closes when the result is complete').toHaveCount(0);
+}
 
 /** Fights every bout of the tatami, in order. `each` can do something else before each one, such as cutting the internet. */
 export async function runTatami(page: Page, options: { bouts: Map<string, Bout>; total: number; typed: Typed; random: () => number; csv?: boolean; wait?: number; each?(done: number): Promise<void> }): Promise<void> {
