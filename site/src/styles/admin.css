@@ -1,0 +1,112 @@
+/* The admin panel: the same identity as the site, calm and dense. */
+.admin-menu { order: 3; width: 100%; }
+.admin-menu a { flex: none; }
+.admin-logout { min-height: 44px; border: 0; background: none; color: #fff; text-decoration: underline; cursor: pointer; }
+.admin-login { max-width: 26rem; }
+.admin-wait { min-height: 8rem; padding: 1rem; }
+.admin-page { padding-bottom: 6rem; }
+.admin-message { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 0 0.75rem; pointer-events: none; }
+.admin-message .note { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(100%, 40rem); margin-bottom: 0.75rem; box-shadow: 0 4px 18px rgb(20 23 38 / 0.28); pointer-events: auto; }
+.admin-danger { color: var(--red); }
+.admin-todo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.admin-todo > div { flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; }
+.admin-todo summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; width: fit-content; text-decoration: underline; }
+.admin-numbers { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.admin-numbers dt { color: var(--muted); font-size: 0.9rem; }
+.admin-numbers dd { font: 600 1.8rem/1.2 var(--display); }
+.admin-club { padding: 0; }
+.admin-club__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.8rem; width: 100%; min-height: 56px; padding: 0.5rem 1rem; border: 0; background: none; text-align: left; cursor: pointer; }
+.admin-club__name { flex: 1 1 14rem; font-weight: 700; overflow-wrap: anywhere; }
+.admin-club__body { padding: 0 1rem 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.admin-facts { display: grid; gap: 0.5rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); overflow-wrap: anywhere; }
+.admin-facts dt { color: var(--muted); font-size: 0.875rem; }
+.admin-people li { border-top: 1px solid var(--line); padding: 0.25rem 0; }
+.admin-level { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; }
+.admin-level .check { min-height: 44px; align-items: center; }
+.admin-group { min-width: 0; }
+.admin-group legend { float: left; width: 100%; margin-bottom: 0.75rem; font: 600 1.25rem/1.2 var(--display); text-transform: uppercase; }
+.admin-group .fields { clear: both; }
+form:not([data-clean]) > .admin-save { position: sticky; bottom: 0.5rem; }
+.admin-log { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.admin-log li { display: grid; gap: 0 1rem; grid-template-columns: 1fr auto; align-items: center; padding: 0.4rem 0.8rem; min-height: 56px; }
+.admin-log li + li { border-top: 1px solid var(--line); }
+.admin-log li > span { grid-column: 1; overflow-wrap: anywhere; }
+.admin-log li > button { grid-column: 2; grid-row: 1 / span 2; }
+.ask { width: min(100% - 2rem, 32rem); margin: auto; border: 0; border-radius: var(--radius); padding: 1.25rem; color: var(--ink); max-height: calc(100vh - 2rem); }
+.ask::backdrop { background: rgb(10 14 46 / 0.6); }
+.ask__text { overflow-wrap: anywhere; }
+.ask__actions { justify-content: flex-end; }
+
+/* ---------- draw ---------- */
+.draw-bar { position: sticky; bottom: 0; z-index: 10; margin: auto -1rem 0; padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; background: var(--paper); border-top: 3px solid var(--line); box-shadow: 0 -2px 10px rgb(20 23 38 / 0.12); }
+.draw-bar--dirty { border-color: #e09a1a; }
+.draw-bar__text { flex: 1 1 18rem; min-width: 0; font-size: 0.95rem; max-height: 9rem; overflow-y: auto; }
+.page:has(> .draw-bar) { padding-bottom: 0; }
+/* The message of the panel stays over the bar, and never hides its buttons. */
+body:has(.draw-bar) .admin-message { bottom: auto; top: 7.5rem; }
+.draw-fold > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--brand); text-decoration: underline; }
+.draw-line__do { grid-column: 2 / -1; text-align: right; font-size: 0.92rem; padding-inline: 0.55rem; }
+.draw-small, .draw-notices { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.draw-small > li, .draw-notices > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.2rem 1rem; padding: 0.5rem 0.8rem; border-left: 5px solid #e09a1a; }
+.draw-notices > li { border-left: 0; }
+.draw-small > .draw-small--stop { border-left-color: var(--red); }
+.draw-small > li + li, .draw-notices > li + li { border-top: 1px solid var(--line); }
+.draw-small > li > :first-child, .draw-notices > li > :first-child { flex: 1 1 16rem; min-width: 0; }
+.draw-small small, .draw-notices small, .draw-person small, .draw-plan small, .draw-order small, .draw-name small { display: block; color: var(--muted); font: 400 0.9rem/1.35 var(--body); text-transform: none; letter-spacing: 0; }
+.draw-small .link-button { font-weight: 600; text-align: left; padding-block: 0.2rem; }
+.draw-small .button { font-size: 0.95rem; padding-inline: 1.1rem; }
+.draw-leagues { display: grid; gap: 0.5rem; }
+.draw-league { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); scroll-margin-top: 8rem; }
+.draw-league > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.8rem; min-height: 52px; padding: 0.4rem 0.8rem; cursor: pointer; }
+.draw-league > summary::before { content: ''; width: 0.5rem; height: 0.5rem; border: solid var(--brand); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.draw-league[open] > summary::before { transform: rotate(45deg); }
+.draw-league > summary strong { min-width: 6rem; }
+.draw-league__body { padding: 0 0.8rem 0.8rem; border-top: 1px solid var(--line); align-items: flex-start; }
+.draw-league__body > * { width: 100%; }
+.draw-league__body > .link-button { width: auto; }
+.draw-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.draw-person select { grid-column: 1 / -1; }
+.draw-join { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; }
+.draw-join .field { flex: 1 1 15rem; }
+.draw-count { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; }
+.draw-count strong { font: 600 1.6rem/1 var(--display); min-width: 2.2rem; text-align: center; }
+.draw-step { width: 48px; height: 48px; flex: none; border: 1.5px solid #858ca6; border-radius: var(--radius); background: var(--paper); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.draw-step:disabled { opacity: 0.45; cursor: not-allowed; }
+.draw-tatamis, .draw-board { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.draw-sizes { min-width: 0; padding: 0.6rem 0.8rem 0.8rem; }
+.draw-sizes legend { float: left; width: 100%; margin-bottom: 0.4rem; }
+.draw-sizes legend strong { font: 600 1.15rem/1.2 var(--display); text-transform: uppercase; margin-right: 0.4rem; }
+.draw-sizes > div { clear: both; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
+.draw-sizes button { min-height: 48px; border: 1.5px solid #858ca6; border-radius: var(--radius); background: var(--paper); cursor: pointer; }
+.draw-sizes button[aria-pressed='true'] { background: var(--deep); border-color: var(--deep); color: #fff; font-weight: 700; }
+.draw-plans { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); align-items: start; }
+.draw-plan { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.draw-plan > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem); align-items: center; gap: 0 0.8rem; padding: 0.45rem 0; border-top: 1px solid var(--line); }
+.draw-plan > ul > li > .link-button { grid-column: 1 / -1; justify-self: start; font-size: 0.92rem; }
+.draw-load { height: 8px; background: #e4e8f3; border-radius: 4px; overflow: hidden; }
+.draw-load span { display: block; height: 100%; background: var(--brand); }
+.draw-other { grid-column: 1 / -1; padding: 0.6rem 0; }
+.draw-other__both { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); font-size: 0.95rem; }
+.draw-other__both li { padding: 0.25rem 0; border-top: 1px solid var(--line); }
+.draw-found { display: flex; align-items: center; justify-content: space-between; gap: 0 1rem; border-top: 1px solid var(--line); padding-top: 0.4rem; }
+.draw-found > div { display: flex; flex-direction: column; align-items: flex-start; }
+.draw-other h4 { font-size: 1rem; }
+.draw-order li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 48px; align-items: center; gap: 0.6rem; min-height: 56px; border-top: 1px solid #ecd9ae; }
+.draw-board--now { border-color: #e0b100; box-shadow: 0 0 0 2px var(--live); }
+.draw-blue { color: var(--blue); }
+.draw-red { color: var(--red); }
+.draw-quiet { color: #6d4100; font-weight: 700; }
+.draw-name { text-transform: none; letter-spacing: 0; }
+/* A long list of people scrolls between the question and its buttons. */
+.ask__text { max-height: 50vh; overflow-y: auto; }
+.draw-two { grid-template-columns: 1fr 1fr; }
+.draw-password { padding: 0.75rem 1rem; background: var(--ice); border-radius: var(--radius); display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+.draw-password > span { width: 100%; }
+.draw-password strong { font: 700 clamp(1.25rem, 5.8vw, 2.4rem)/1.25 ui-monospace, 'DejaVu Sans Mono', Menlo, monospace; overflow-wrap: anywhere; user-select: all; }
+#draw-find, #draw-joined { scroll-margin-top: 8rem; }
+@media (min-width: 48rem) {
+  .draw-leagues { grid-template-columns: 1fr 1fr; align-items: start; }
+  .draw-league[open] { grid-column: 1 / -1; }
+  .draw-person { grid-template-columns: minmax(0, 1fr) auto minmax(14rem, 18rem); }
+  .draw-person select { grid-column: 3; }
+}
