@@ -349,6 +349,16 @@ export function createGoogle(config: Partial<ScriptConfig> = {}) {
           cache.set(key, { value, until: world.now() + seconds * 1000 });
         },
         remove: (key: string) => void cache.delete(key),
+        getAll: (keys: string[]) => Object.fromEntries(keys.flatMap((key) => {
+          const entry = cache.get(key);
+          return entry && entry.until > world.now() ? [[key, entry.value]] : [];
+        })),
+        putAll: (values: Record<string, string>, seconds = 600) => {
+          for (const [key, value] of Object.entries(values)) {
+            if (seconds > 21_600 || key.length > 250 || Buffer.byteLength(value) > 100_000) throw new Error('Argument too large');
+            cache.set(key, { value, until: world.now() + seconds * 1000 });
+          }
+        },
       }),
     },
     Utilities: {

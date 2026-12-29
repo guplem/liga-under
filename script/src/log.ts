@@ -25,8 +25,8 @@ export class Log {
   private readonly sheet: GoogleAppsScript.Spreadsheet.Sheet;
   constructor(sheet: GoogleAppsScript.Spreadsheet.Sheet) {
     this.sheet = sheet;
-    this.width = Math.max(1, sheet.getLastColumn());
-    const headers = sheet.getRange(1, 1, 1, this.width).getDisplayValues()[0]!.map((header) => header.trim());
+    const headers = sheet.getRange(1, 1, 1, sheet.getMaxColumns()).getDisplayValues()[0]!.map((header) => header.trim());
+    this.width = headers.reduce((last, header, i) => (header === '' ? last : i + 1), 0);
     this.positions = LOG_TAB.headers.map((header) => headers.indexOf(header));
     if (this.positions.includes(-1)) throw new Error(`The tab ${LOG_TAB.name} lost a column`);
   }
