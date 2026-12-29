@@ -1,4 +1,9 @@
 .clasp.json
 .clasprc.json
+.env.local
 script/config.js
 node_modules/
+dist/
+captures/
+test-results/
+playwright-report/
