@@ -9,6 +9,7 @@ import { boutsOf, tatamiBoard } from '../../../shared/running.ts';
 import type { PublicBout } from '../../../shared/tabs.ts';
 import { matches } from '../../../shared/text.ts';
 import { NoAnswer, ScriptError } from '../data/script.ts';
+import { ROOT } from '../env.ts';
 import { ResultForm, resultSentence } from '../desk/ResultForm.tsx';
 import '../styles/desk.css';
 import { Icon } from '../ui/Icon.tsx';
@@ -246,6 +247,7 @@ function Referees() {
   return (
     <section class="panel stack" data-editing={typed ? true : undefined}>
       <div class="row row--apart"><h2>{t.referee}</h2><span class={`tag ${on ? 'tag--ok' : 'tag--warn'}`}>{on ? t.on : t.off}</span></div>
+      <p><a href={`${ROOT}hoja-arbitros.html`} target="_blank" rel="noopener">{t.paper}</a></p>
       <label class="field"><span>{t.password}</span>
         <input autocomplete="off" autocapitalize="none" spellcheck={false} maxLength={100} value={password} onInput={(event) => setPassword(event.currentTarget.value)} />
         <span class="field__help">{t.passwordHelp}</span>
