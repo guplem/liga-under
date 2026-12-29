@@ -171,7 +171,7 @@ img { display: block; max-width: 100%; }
 .side { display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; padding: 0.75rem 0.8rem; min-width: 0; color: #fff; text-decoration: none; }
 .side--red { text-align: right; align-items: flex-end; }
 .side__colour { font: 600 0.88rem/1 var(--display); letter-spacing: 0.1em; }
-.side__name { font: 600 clamp(1.15rem, 4.9vw, 1.5rem)/1.12 var(--display); overflow-wrap: anywhere; hyphens: auto; }
+.side__name { font: 600 clamp(1.15rem, 4.9vw, 1.5rem)/1.12 var(--display); overflow-wrap: break-word; }
 a.side:hover .side__name { text-decoration: underline; text-underline-offset: 0.15em; }
 .side__club { font-size: 0.9rem; line-height: 1.25; opacity: 0.95; }
 .side__won { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.25rem; padding: 0.05rem 0.5rem; background: #fff; border-radius: 3px; font-size: 0.86rem; font-weight: 700; color: var(--blue); }
