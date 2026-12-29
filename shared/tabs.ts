@@ -38,7 +38,7 @@ const list: Codec<string[]> = {
   write: (value) => value.join(', '),
 };
 const sizes: Codec<number[]> = {
-  read: (cell) => (/^[0-5](\s*[,;. ]\s*[0-5])*$/.test(cell) ? [...new Set(cell.match(/\d/g)!.map(Number))].sort() : undefined),
+  read: (cell) => (cell === '' ? [] : /^[0-5](\s*[,;. ]\s*[0-5])*$/.test(cell) ? [...new Set(cell.match(/\d/g)!.map(Number))].sort() : undefined),
   write: (value) => value.join(', '),
 };
 const stats: Codec<BoutStats | null> = {
@@ -335,7 +335,7 @@ export function readRows<T>(tab: Tab<T>, rows: readonly (readonly string[])[], l
       if (value === undefined) {
         issues.push({ tab: tab.name, cell: cellName(index + 2, position + 1), header: column.header, id, value: cell });
         const good = lastGood?.get(id);
-        value = good ? column.get(good) : copy(column.fallback);
+        value = (good && column.get(good)) ?? copy(column.fallback); // A private column has no public value.
       }
       column.set(item, value);
     });

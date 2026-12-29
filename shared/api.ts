@@ -96,7 +96,7 @@ export const REQUESTS = {
   'admin.test': z.object({ action: z.enum(['fill', 'clear']), clubs: z.array(records.clubs).max(100).optional(), competitors: z.array(records.competitors).max(800).optional() }),
   /** Copies the whole private Sheet inside the owner's Drive. */
   'admin.archive': none,
-  /** Deletes phones, emails, birth dates and licences. Needs an archive or `confirmed`. */
+  /** Deletes phones, emails, birth dates and licences. Needs an archive before. */
   'admin.erase': z.object({ confirmed: z.literal(true) }),
   /** Copies everything to the public Sheet again. */
   'admin.sync': none,
