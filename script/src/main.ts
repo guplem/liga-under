@@ -92,8 +92,9 @@ const failed = (error: ApiError): Answer<never> => ({ ok: false, error });
 
 export function doPost(event: { postData?: { contents?: string } } | undefined) {
   try {
-    const data = answer(event?.postData?.contents ?? '');
-    return json({ ok: true, data, ...(isTest() ? { trace: trace() } : {}) });
+    const body = event?.postData?.contents ?? '';
+    const data = answer(body);
+    return json({ ok: true, data, ...(isTest() && JSON.parse(body).trace === true ? { trace: trace() } : {}) });
   } catch (error) {
     if (error instanceof Fail) return json(failed(error.error));
     report('A request failed', error);
