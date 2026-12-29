@@ -37,6 +37,7 @@ jobs:
         run: node tools/guard.ts
   browser:
     name: Browser
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8] } }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -46,7 +47,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run build && npm run e2e
+      - run: npm run build && npx playwright test --repeat-each=2 --trace=off
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: browser-failure, path: test-results, retention-days: 7 }
