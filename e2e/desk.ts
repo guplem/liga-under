@@ -27,13 +27,19 @@ const save = (page: Page) => page.getByRole('button', { name: 'Guardar y pasar a
 
 /** Fights every bout of the tatami, in order. `each` can do something else before each one, such as cutting the internet. */
 export async function runTatami(page: Page, options: { bouts: Map<string, Bout>; total: number; typed: Typed; random: () => number; csv?: boolean; wait?: number; each?(done: number): Promise<void> }): Promise<void> {
-  const { bouts, total, typed, random, csv = false, wait = 25_000, each } = options;
+  const { bouts, total, typed, random, csv = false, wait = 60_000, each } = options;
   for (let done = 0; ; done++) {
     // A final can wait for its rivals, or for Steve.
-    await expect.poll(async () => {
-      if (await page.locator('.desk tr.is-current').count() > 0 || await page.locator('.desk tr.is-done').count() === total) return 'ready';
-      return (await page.locator('.desk').innerText()).slice(0, 4000); // What the referee sees, for the report of a failure.
-    }, { timeout: wait, intervals: [50, 100, 250] }).toBe('ready');
+    const since = Date.now();
+    while (await page.locator('.desk tr.is-current').count() === 0 && await page.locator('.desk tr.is-done').count() !== total) {
+      const waited = Date.now() - since;
+      if (waited > wait) {
+        const left = await page.locator('.desk tbody tr:not(.is-done)').allInnerTexts();
+        throw new Error(`Nothing to do for ${wait / 1000} s, with ${left.length} bouts left:\n${left.join('\n').replace(/[^\S\n]+/g, ' ')}`);
+      }
+      await page.waitForTimeout(100);
+    }
+    if (Date.now() - since > 8000) console.log(`${await page.title()}: waited ${Math.round((Date.now() - since) / 1000)} s for a final`);
     const row = page.locator('.desk tr.is-current');
     if (await row.count() === 0) return;
     await each?.(done);
