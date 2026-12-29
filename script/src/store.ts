@@ -8,6 +8,7 @@ import { settings } from './config.ts';
 import { Log } from './log.ts';
 import { SettingsTab } from './settings-tab.ts';
 import { Table } from './table.ts';
+import { step } from './trace.ts';
 
 export type BookKey = 'private' | 'public' | 'csv';
 type Sheet = GoogleAppsScript.Spreadsheet.Sheet;
@@ -26,7 +27,10 @@ export class Store {
   private readonly kept = new Map<string, unknown>();
 
   private keep<T>(name: string, make: () => T): T {
-    if (!this.kept.has(name)) this.kept.set(name, make());
+    if (!this.kept.has(name)) {
+      this.kept.set(name, make());
+      step(`read ${name}`);
+    }
     return this.kept.get(name) as T;
   }
 

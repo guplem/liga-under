@@ -9,6 +9,7 @@ import { Fail, badRequest, refuse, report } from './fail.ts';
 import { readProperties, setProperties } from './properties.ts';
 import { SCHEMA, hasTriggers, needsSetup } from './setup.ts';
 import { Store, type BookKey } from './store.ts';
+import { step, trace } from './trace.ts';
 import { bump, prepareSheets, refresh, runWrite, tryCopy, withLock, type Request, type Write } from './write.ts';
 
 interface Rule<A extends Action> {
@@ -72,6 +73,7 @@ function answer(body: string): unknown {
 
   const store = new Store();
   const properties = readProperties();
+  step('start');
   prepareSheets(store, properties);
   const token = typeof envelope.token === 'string' && envelope.token !== '' ? envelope.token : undefined;
   const session: Request['session'] = () => {
@@ -90,7 +92,8 @@ const failed = (error: ApiError): Answer<never> => ({ ok: false, error });
 
 export function doPost(event: { postData?: { contents?: string } } | undefined) {
   try {
-    return json({ ok: true, data: answer(event?.postData?.contents ?? '') });
+    const data = answer(event?.postData?.contents ?? '');
+    return json({ ok: true, data, ...(isTest() ? { trace: trace() } : {}) });
   } catch (error) {
     if (error instanceof Fail) return json(failed(error.error));
     report('A request failed', error);
