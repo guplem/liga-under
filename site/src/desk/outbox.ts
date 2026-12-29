@@ -5,6 +5,7 @@ import type { ApiError, RequestData, Responses } from '../../../shared/api.ts';
 import type { BoutStats, BoutStatus, Round } from '../../../shared/model.ts';
 import { roundWinner } from '../../../shared/results.ts';
 import type { PublicBout } from '../../../shared/tabs.ts';
+import { storageKey } from '../env.ts';
 
 export interface SaveWork {
   kind: 'save'; boutId: string; leagueId: string; number: number; tatami: number; isFinal: boolean;
@@ -50,8 +51,8 @@ export interface OutboxOptions {
   now?: () => number; random?: () => number;
 }
 
-const ITEM = 'liga-under:desk:item:';
-const ANSWER = 'liga-under:desk:answer:';
+const ITEM = storageKey('desk:item:');
+const ANSWER = storageKey('desk:answer:');
 const FIRST_WAIT = 2000;
 const LONGEST_WAIT = 30_000;
 /** After these answers of "internal" for one item, the other bouts go first. */

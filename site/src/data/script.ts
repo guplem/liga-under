@@ -1,6 +1,6 @@
 // The only way to write: one POST to the script. A retry with the same key is saved only once.
 import type { Action, Answer, ApiError, Envelope, RequestData, Responses } from '../../../shared/api.ts';
-import { SCRIPT_URL } from '../env.ts';
+import { SCRIPT_URL, storageKey } from '../env.ts';
 
 /** The script said no, and trying again the same thing changes nothing (except `busy` and `internal`). */
 export class ScriptError extends Error {
@@ -16,8 +16,8 @@ export class NoAnswer extends Error {}
 export const newKey = (): string => crypto.randomUUID();
 const device = (): string => {
   try {
-    const saved = localStorage.getItem('liga-under:device') ?? newKey();
-    localStorage.setItem('liga-under:device', saved);
+    const saved = localStorage.getItem(storageKey('device')) ?? newKey();
+    localStorage.setItem(storageKey('device'), saved);
     return saved;
   } catch { return 'private'; }
 };

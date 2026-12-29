@@ -8,7 +8,11 @@ export type Cells = Record<string, string>;
 /** One changed row, as the log keeps it. For a row that stays, only the cells that changed. `version` is the one after the change. */
 export interface LogChange { tab: TabKey | 'config'; id: string; before: Cells | null; after: Cells | null; version: string }
 /** What a row must become. `item` null deletes it. */
-export interface Edit<T = any> { id: string; item: T | null }
+export interface Edit<T = any> {
+  id: string; item: T | null;
+  /** Headers whose cell is overwritten even when it holds a wrong text: private values that are erased. */
+  wipe?: readonly string[];
+}
 
 /** A few separate rows are written one by one. More than this go in one block. */
 const MAX_RUNS = 6;
@@ -87,7 +91,7 @@ export class Table<T extends { id: string | number }> {
     const added: string[][] = [];
     const width = Math.max(this.raw[0]!.length, ...this.positions.map((position) => position + 1));
 
-    for (const { id, item } of edits) {
+    for (const { id, item, wipe = [] } of edits) {
       const row = this.rowOf.get(id);
       const old = this.byId.get(id);
       const before = old ? this.cells(old) : null;
@@ -106,11 +110,10 @@ export class Table<T extends { id: string | number }> {
         continue;
       }
       const line = this.raw[row]!;
-      const changed = this.tab.columns.filter((column, i) => {
+      // A wrong cell reads as another value. It keeps its text while that value stays, so nothing typed by hand is lost.
+      const changed = this.tab.columns.filter(({ header }, i) => {
         const position = this.positions[i]!;
-        if (position < 0) return false;
-        const wrong = column.codec.read((line[position] ?? '').trim()) === undefined;
-        return wrong || before![column.header] !== after[column.header];
+        return position >= 0 && (before![header] !== after[header] || (wipe.includes(header) && (line[position] ?? '') !== after[header]));
       });
       if (changed.length === 0) continue;
       const columns = changed.map((column) => this.positions[this.tab.columns.indexOf(column)]!);

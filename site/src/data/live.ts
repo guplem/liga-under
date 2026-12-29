@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import { resolveEvent, type LeagueResult } from '../../../shared/effective.ts';
 import type { EventConfig } from '../../../shared/model.ts';
 import type { PublicBout, PublicClub, PublicCompetitor, PublicLeague } from '../../../shared/tabs.ts';
+import { storageKey } from '../env.ts';
 import type { PublicTables, SheetReader } from './publicSheet.ts';
 
 export interface LiveData {
@@ -19,7 +20,7 @@ const SLOWEST = 180_000;
 /** Bouts: 12 to 15 seconds, then double after each error. The random part spreads the phones of a hall. */
 export const nextDelay = (errors: number, random: number): number => Math.min(SLOWEST, BOUTS_EVERY * 2 ** errors) * (1 + random * 0.25);
 
-const CACHE = 'liga-under:public:1';
+const CACHE = storageKey('public:1');
 type Raw = PublicTables & { config: EventConfig; readAt: number };
 
 export function buildLive(raw: Raw): LiveData {

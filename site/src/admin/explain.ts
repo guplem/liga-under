@@ -38,6 +38,8 @@ const es = {
     'cannot-undo': 'Ese cambio no se puede deshacer. Corrígelo a mano.',
     'bad-config': 'Hay valores que no son válidos. Corrígelos',
     'needs-archive': 'Primero guarda la copia de archivo, y después borra los datos.',
+    'test-data': 'Todavía hay datos de prueba. Bórralos primero en Ajustes: después de la primera inscripción real ya no se podrán borrar.',
+    'registration-open': 'La inscripción está abierta. Ciérrala antes de añadir datos de prueba.',
   } as Record<RefusalReason, string>,
 };
 const ca: typeof es = {
@@ -74,6 +76,8 @@ const ca: typeof es = {
     'cannot-undo': 'Aquest canvi no es pot desfer. Corregeix-lo a mà.',
     'bad-config': 'Hi ha valors que no són vàlids. Corregeix-los',
     'needs-archive': 'Primer desa la còpia d’arxiu, i després esborra les dades.',
+    'test-data': 'Encara hi ha dades de prova. Esborra-les primer a Configuració: després de la primera inscripció real ja no es podran esborrar.',
+    'registration-open': 'La inscripció és oberta. Tanca-la abans d’afegir dades de prova.',
   },
 };
 

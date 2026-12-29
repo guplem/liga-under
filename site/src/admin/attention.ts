@@ -14,6 +14,7 @@ export type Attention = { href: string } & (
   | ({ kind: 'cell' } & CellIssue)
   | { kind: 'rivals'; league: League }
   | { kind: 'tie'; league: League; decides: 'final' | 'bronze' }
+  | { kind: 'loose'; names: string[] }
   | { kind: 'small'; leagues: { league: League; people: number }[] }
   | { kind: 'twice'; names: string[] }
   | { kind: 'unpaid'; clubs: { name: string; left: number }[] }
@@ -56,6 +57,12 @@ export function attention(state: AdminState, resolved: ResolvedEvent, now = new 
   });
   for (const { league, result } of results) if (result.finalistsChanged) list.push({ kind: 'rivals', league, href: `#/ligas/${league.id}` });
   for (const { league, result } of results) if (result.tie) list.push({ kind: 'tie', league, decides: result.tie.decides, href: `#/ligas/${league.id}` });
+
+  if (state.leagues.length > 0) {
+    const drawn = new Set(state.leagues.map((league) => league.id));
+    const names = state.competitors.filter((person) => !drawn.has(person.leagueId)).map(fullName);
+    if (names.length > 0) list.push({ kind: 'loose', names, href: '#/ligas' });
+  }
 
   // Once somebody fought, the leagues cannot change any more.
   if (state.bouts.every((bout) => bout.status === 'scheduled')) {

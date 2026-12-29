@@ -5,6 +5,7 @@ import type { BoutStats, Round, Side } from '../../../shared/model.ts';
 import { otherSide } from '../../../shared/model.ts';
 import type { PublicBout } from '../../../shared/tabs.ts';
 import type { LiveData } from '../data/live.ts';
+import { keptStats } from '../data/stats.ts';
 import { peopleOf } from '../ui/Bout.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { saveBout, storeFiles } from './desk.ts';
@@ -80,8 +81,8 @@ export function BoutForm({ bout, rounds, live, overwrite = false, onDone, onCanc
   });
 
   function save(result: Round[]): void {
-    const stats = found?.bout.stats ? (turned ? turnStats(found.bout.stats) : found.bout.stats) : seen.stats ?? null;
-    saveBout(seen, 'finished', result, { origin: found || seen.stats ? 'csv' : 'manual', stats, overwrite });
+    const stats = found?.bout.stats ? (turned ? turnStats(found.bout.stats) : found.bout.stats) : keptStats(result, seen);
+    saveBout(seen, 'finished', result, { origin: found || stats ? 'csv' : 'manual', stats, overwrite });
     if (files.length > 0) storeFiles(seen, files);
     onDone();
   }

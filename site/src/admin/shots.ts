@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Moment } from '../../../tools/scene.ts';
 
 async function enter(page: Page): Promise<void> {
-  await page.evaluate(() => sessionStorage.setItem('liga-under:admin', 'fake'));
+  await page.evaluate(() => sessionStorage.setItem('liga-under:LOCAL:admin', 'fake'));
   await page.reload();
   await page.waitForSelector('.admin-page');
   await page.waitForFunction(() => !document.querySelector('[aria-busy]'));

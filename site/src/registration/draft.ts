@@ -2,6 +2,7 @@
 import type { ApiError, OwnCompetitor, Payment, RequestData, Responses } from '../../../shared/api.ts';
 import { AGES, ageOf, seasonYear, type Age, type Belt, type EventConfig, type Level, type Sex, type Weight } from '../../../shared/model.ts';
 import { plain } from '../../../shared/text.ts';
+import { storageKey } from '../env.ts';
 
 export type Step = 'club' | 'people' | 'review' | 'payment';
 export interface Person {
@@ -27,7 +28,7 @@ export const emptyDraft = (): Draft => ({ step: 'club', mode: '', club: { name: 
 // ---------- the device ----------
 
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-const KEY = 'liga-under:registration';
+const KEY = storageKey('registration');
 
 export function loadDraft(store: Store): Draft {
   try {

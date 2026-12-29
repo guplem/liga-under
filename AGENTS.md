@@ -17,6 +17,15 @@ Registration, draw, referee desk and live results of a taekwondo tournament. Rea
 - **Few tests of high value,** through the public surface: the rule, the request, what the person sees. Never a test of a constant, a style or a mock.
 - Imports carry the `.ts` ending. Types only, no `enum`. Texts of the pages live in the translations.
 
+## From a change to production
+
+1. Work in a branch and open a pull request. `main` accepts it only with green *Types and tests*, *Build* and *Browser*. No person has to approve it.
+2. The merge runs *Deploy*: test environment, a trial with the real Google, then production, site and script. Follow it to the end. If the trial fails, production does not change.
+3. With the variable `FREEZE_PRODUCTION` on, production waits: do not turn it off during an event.
+4. *Go back* returns production to the version before. *Rehearsal* plays a whole event on the real test environment. *Load* measures how many readers it bears. `docs/recovery.md` has the rest.
+
+Nobody has a login of Google here: only GitHub uploads the script.
+
 ## Never
 
 - Add or change a scope in `script/appsscript.json`, or create a new deployment of the script: the address must stay.

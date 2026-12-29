@@ -9,6 +9,7 @@ import { boutsOf, tatamiBoard } from '../../../shared/running.ts';
 import type { PublicBout } from '../../../shared/tabs.ts';
 import { matches } from '../../../shared/text.ts';
 import { NoAnswer, ScriptError } from '../data/script.ts';
+import { keptStats } from '../data/stats.ts';
 import { ROOT } from '../env.ts';
 import { ResultForm, resultSentence } from '../desk/ResultForm.tsx';
 import '../styles/desk.css';
@@ -117,8 +118,6 @@ function Row({ bout, showTatami, onOpen }: { bout: PublicBout; showTatami?: bool
   );
 }
 
-const samePoints = (a: readonly Round[], b: readonly Round[]) => JSON.stringify(a.map(({ blue, red }) => [blue, red])) === JSON.stringify(b.map(({ blue, red }) => [blue, red]));
-
 /** Corrects one bout. It keeps the bout as it was when it was opened, so new data never move what is written. */
 function Correct({ bout, close }: { bout: PublicBout; close(): void }) {
   const t = drawTexts().day;
@@ -130,8 +129,7 @@ function Correct({ bout, close }: { bout: PublicBout; close(): void }) {
     let theirs: PublicBout | undefined;
     const saved = await run({ busy: t.saving, done: t.saved, explain }, async () => {
       try {
-        // The counted kicks belong to the points of the file. Other points make them wrong.
-        await ask('bout.save', { boutId: bout.id, version: bout.version, status, rounds, origin: 'manual', stats: samePoints(rounds, bout.rounds) ? bout.stats ?? null : null, overwrite });
+        await ask('bout.save', { boutId: bout.id, version: bout.version, status, rounds, origin: 'manual', stats: keptStats(rounds, bout), overwrite });
       } catch (error) {
         if (error instanceof ScriptError && error.error.code === 'conflict') theirs = error.error.current;
         throw error;

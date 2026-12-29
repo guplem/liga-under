@@ -3,7 +3,7 @@ import { texts } from '../ui/i18n.ts';
 const es = {
   docTitle: 'Inscripción de clubes · Liga UNDER', title: 'Inscripción de clubes', home: 'Volver a la portada',
   where: (n: number) => `Paso ${n} de 4`, steps: { club: 'Club', people: 'Competidores', review: 'Revisión', payment: 'Pago' },
-  back: 'Atrás', loadError: 'No podemos cargar la inscripción. Mira la conexión y vuelve a intentarlo.',
+  help: '¿Problemas? Escribe a la organización', back: 'Atrás', loadError: 'No podemos cargar la inscripción. Mira la conexión y vuelve a intentarlo.',
   closedTitle: 'La inscripción está cerrada', closedText: 'Ahora no se pueden apuntar competidores. Si tienes dudas, habla con la organización.',
   closes: (date: string) => `La inscripción se cierra el ${date}.`,
   // club
@@ -57,7 +57,7 @@ const es = {
 const ca: typeof es = {
   docTitle: 'Inscripció de clubs · Liga UNDER', title: 'Inscripció de clubs', home: 'Torna a la portada',
   where: (n) => `Pas ${n} de 4`, steps: { club: 'Club', people: 'Competidors', review: 'Revisió', payment: 'Pagament' },
-  back: 'Enrere', loadError: 'No podem carregar la inscripció. Mira la connexió i torna-ho a provar.',
+  help: 'Problemes? Escriu a l’organització', back: 'Enrere', loadError: 'No podem carregar la inscripció. Mira la connexió i torna-ho a provar.',
   closedTitle: 'La inscripció està tancada', closedText: 'Ara no es poden apuntar competidors. Si tens dubtes, parla amb l’organització.',
   closes: (date) => `La inscripció es tanca el ${date}.`,
   chooseClub: 'Tria el teu club', search: 'Busca el teu club', noResult: 'Cap club amb aquest nom.', notListed: 'El meu club no hi és', otherClub: 'Triar un altre club',
@@ -107,7 +107,7 @@ const ca: typeof es = {
 const en: typeof es = {
   docTitle: 'Club registration · Liga UNDER', title: 'Club registration', home: 'Back to the home page',
   where: (n) => `Step ${n} of 4`, steps: { club: 'Club', people: 'Competitors', review: 'Review', payment: 'Payment' },
-  back: 'Back', loadError: 'We cannot load the registration. Check the connection and try again.',
+  help: 'Trouble? Contact the organiser', back: 'Back', loadError: 'We cannot load the registration. Check the connection and try again.',
   closedTitle: 'Registration is closed', closedText: 'Competitors cannot be added now. If you have a question, talk to the organisation.',
   closes: (date) => `Registration closes on ${date}.`,
   chooseClub: 'Choose your club', search: 'Search your club', noResult: 'No club with that name.', notListed: 'My club is not here', otherClub: 'Choose another club',

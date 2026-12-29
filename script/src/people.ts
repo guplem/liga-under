@@ -27,7 +27,8 @@ export function checkEdits(store: Store, edits: Edits): void {
     const deleted = new Set(clubs.filter((edit) => edit.item === null).map((edit) => edit.id));
     const full = [...new Set([...people.values()].map((person) => person.clubId).filter((id) => deleted.has(id)))];
     if (full.length > 0) throw refuse('club-has-competitors', full);
-    const lost = competitors.flatMap(({ item }) => (item && !clubsAfter.has(item.clubId) ? [item.clubId] : []));
+    // Only a new club of somebody: a row typed by hand with a wrong one must not stop a draw.
+    const lost = competitors.flatMap(({ id, item }) => (item && store.table('competitors').get(id)?.clubId !== item.clubId && !clubsAfter.has(item.clubId) ? [item.clubId] : []));
     if (lost.length > 0) throw notFound(...new Set(lost));
   }
   const moved = competitors.filter(({ id, item }) => item === null || store.table('competitors').get(id)?.leagueId !== item.leagueId);

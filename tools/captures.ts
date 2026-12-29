@@ -34,7 +34,7 @@ const SHOTS: { name: string; moment: Moment; path: string | ((state: EventState)
   { name: 'privacy', moment: 'live', path: 'privacidad.html' },
 ];
 const draw = (name: string, moment: Moment, hash: string, act?: (page: Page) => Promise<unknown>) => ({ name: `draw-${name}`, moment, path: `admin/#/${hash}`, act: async (page: Page) => {
-  await page.evaluate(() => { sessionStorage.setItem('liga-under:admin', 'fake'); localStorage.removeItem('liga-under:draw:LOCAL'); });
+  await page.evaluate(() => { sessionStorage.setItem('liga-under:LOCAL:admin', 'fake'); localStorage.removeItem('liga-under:LOCAL:draw'); });
   await page.reload();
   await page.waitForSelector('.admin-page h1');
   await act?.(page);

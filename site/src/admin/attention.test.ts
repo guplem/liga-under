@@ -33,6 +33,14 @@ describe('what needs attention', () => {
     expect(kinds(state)).toEqual(expect.arrayContaining(['unpaid', 'twice', 'level', 'small']));
   });
 
+  it('names who has no league once the leagues are saved', () => {
+    const state = quietScene('live');
+    const [late, ...others] = state.competitors.map((person) => ({ ...person, leagueId: person.leagueId || state.leagues[0]!.id }));
+    const item = attention({ ...state, competitors: [{ ...late!, leagueId: '' }, ...others] }, resolveEvent(state), now).find((one) => one.kind === 'loose');
+    expect(item).toEqual({ kind: 'loose', names: [`${late!.name} ${late!.surname}`], href: '#/ligas' });
+    expect(kinds(quietScene('registration'))).not.toContain('loose');
+  });
+
   it('says nothing when there is nothing to do', () => {
     const state = quietScene('registration');
     expect(kinds({ ...state, competitors: [], clubs: [] })).toEqual([]);

@@ -4,6 +4,7 @@ import type { BoutStats, BoutStatus, Round } from '../../../shared/model.ts';
 import type { PublicBout } from '../../../shared/tabs.ts';
 import { NoAnswer, ScriptError, callScript } from '../data/script.ts';
 import { live } from '../data/session.ts';
+import { storageKey } from '../env.ts';
 import { stillNewer } from './board.ts';
 import { createOutbox, type Send } from './outbox.ts';
 
@@ -25,8 +26,8 @@ const stored = <T,>(name: string) => {
 };
 
 /** `until` is null when the clock of the device is wrong. Then only the script says when it ends. */
-const session = stored<{ token: string; until: number | null }>('liga-under:desk:session');
-const chosen = stored<number>('liga-under:desk:tatami');
+const session = stored<{ token: string; until: number | null }>(storageKey('desk:session'));
+const chosen = stored<number>(storageKey('desk:tatami'));
 export const tatami = chosen.value;
 export const chooseTatami = chosen.set;
 
@@ -52,7 +53,7 @@ const send: Send = async (action, data, key) => {
 
 export const outbox = createOutbox({
   storage, send,
-  lock: navigator.locks ? (work) => navigator.locks.request('liga-under:desk', work) : undefined,
+  lock: navigator.locks ? (work) => navigator.locks.request(storageKey('desk'), work) : undefined,
   sheetVersion: (id) => live.data.value?.bouts.find((bout) => bout.id === id)?.version,
 });
 
@@ -76,7 +77,7 @@ export function startDesk(): () => void {
       session.refresh();
       signedIn.value = isOpen();
       if (signedIn.value) outbox.resume();
-    } else if (event.key?.startsWith('liga-under:desk:')) outbox.refresh();
+    } else if (event.key?.startsWith(storageKey('desk:'))) outbox.refresh();
   };
   const leaving = (event: BeforeUnloadEvent) => { if (outbox.items.value.length > 0) event.preventDefault(); };
   addEventListener('online', wake);

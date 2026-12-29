@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { live, startLive } from '../data/session.ts';
 import { FIRST_EDITION, ROOT } from '../env.ts';
+import { Contact } from '../ui/Contact.tsx';
 import { Languages, Shell } from '../ui/Shell.tsx';
 import { route } from '../ui/route.ts';
 import { Bouts } from './Bouts.tsx';
@@ -33,7 +34,7 @@ export function App() {
       foot={(
         <footer class="foot"><div class="foot__in">
           {data?.config.published && <Freshness />}
-          {data?.config.contactEmail && <a href={`mailto:${data.config.contactEmail}`}>{t.contact}</a>}
+          {data && <Contact config={data.config} label={t.contact} />}
           <a href={FIRST_EDITION}>{t.archive}</a>
           <a href={`${ROOT}privacidad.html`}>{t.privacy}</a>
           <a href={`${ROOT}mesa/`}>{t.referees}</a>
