@@ -46,6 +46,8 @@ export async function runTatami(page: Page, options: { bouts: Map<string, Bout>;
     const row = page.locator('.desk tr.is-current');
     if (await row.count() === 0) return;
     await each?.(done);
+    // A bout lasts minutes, so a table with internet never has more than one or two on their way.
+    await expect.poll(() => page.locator('.desk .tag', { hasText: 'Enviando' }).count(), { timeout: 300_000, intervals: [50, 250, 1000] }).toBeLessThan(3);
     const id = (await row.getAttribute('data-bout'))!;
     const bar = page.locator(`[data-bout="${id}"]`);
     const start = bar.getByRole('button', { name: 'Empezar' });

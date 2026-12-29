@@ -22,7 +22,7 @@ const DESK_PASSWORD = 'patada azul circulo 27';
 test.setTimeout(Number(process.env.E2E_LIMIT ?? (REAL ? 3_600 : 420)) * 1000);
 
 test('a whole event, from the first club to the champions', async ({ browser }) => {
-  const local = REAL ? null : await startLocal();
+  const local = REAL ? null : await startLocal(undefined, 0, Number(process.env.E2E_SLOW ?? 0));
   const url = REAL ?? local!.url;
   const admin = scriptClient(process.env.SCRIPT_URL ?? `${url}exec`);
   const coach = scriptClient(process.env.SCRIPT_URL ?? `${url}exec`);
@@ -126,6 +126,11 @@ test('a whole event, from the first club to the champions', async ({ browser }) 
       },
     });
     await expect(page.getByText(/sin enviar|enviando/i)).toHaveCount(0, { timeout: REAL ? 900_000 : 60_000 }); // Everything left the table. Real Google saves slower than this robot types.
+    const asks = page.getByText(/necesitan? que decidas/);
+    if (await asks.count() > 0) {
+      await page.getByRole('button', { name: 'Ver' }).first().click();
+      throw new Error(`Tatami ${tatami} asks: ${await page.locator('main').innerText()}`);
+    }
     await context.close();
   }
   waits.sort((a, b) => a - b);
