@@ -30,7 +30,9 @@ The form that closes by itself, of pull request 8, was another fault. Pull reque
 
 A robot types without rest, so the saves wait for each other: a save holds the lock about 1.5 s, so the script accepts about 40 a minute. A real event needs about 2.
 
-One save alone, 15 times after the three rehearsals: from 3.3 to 5.8 s, half of them in 4.0 s, and two over 5 s. The first save after ten quiet minutes, or after a change of the panel, reads everything again: about 5 to 6 s. The log had more than 1300 lines.
+One save alone, 15 times after the three rehearsals: from 3.3 to 5.8 s, half of them in 4.0 s, and two over 5 s. The first save after ten quiet minutes, or after a change of the panel, reads everything again: about 5 to 6 s.
+
+With 431 bouts and 260 people (run 52642772554), nine saves alone took from 3.5 to 5.8 s, eight of them under 5 s.
 
 ## The slow saves
 
