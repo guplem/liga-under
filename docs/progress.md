@@ -1,6 +1,6 @@
 # State of the work
 
-Written on 2026-12-29. A new session can continue from here.
+Written on 2026-12-30, at night. A new session can continue from here.
 
 **Done:** every part of section 5 of `spec.md` is published, in production with an empty Sheet and in test with invented people. Nothing of the build is left half done.
 
@@ -24,9 +24,13 @@ The form that closes by itself, of pull request 8, was another fault. Pull reque
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 52614219911 | pull request 10 | passed | 160 | 329 | 10.7 s | 18.7 s | 27.7 s |
 | 52626692755 | pull request 12 | failed: 7 results still waiting after 15 minutes | | | | | |
-| 52637062952 | pull request 15 | running since 23:29 UTC | | | | | |
+| 52637062952 | pull request 15 | passed | 160 | 336 | 10.4 s | 19.2 s | 28.3 s |
+| 52639754061 | pull request 15 | passed | 158 | 336 | 10.6 s | 19.5 s | 28.9 s |
+| 52642743861 | pull request 15 | passed | 162 | 336 | 10.1 s | 18.9 s | 29.0 s |
 
-A robot types without rest, so the saves wait for each other.
+A robot types without rest, so the saves wait for each other: a save holds the lock about 1.5 s, so the script accepts about 40 a minute. A real event needs about 2.
+
+One save alone, 15 times after the three rehearsals: from 3.3 to 5.8 s, half of them in 4.0 s, and two over 5 s. The first save after ten quiet minutes, or after a change of the panel, reads everything again: about 5 to 6 s. The log had more than 1300 lines.
 
 ## The slow saves
 
@@ -50,6 +54,7 @@ Runs: 52632063233 (time of each part), 52632444432 (what the rows were), 5263385
 | Load, up to 500 readers | 52619858865 | no error, `load.md` |
 | Go back to an earlier version | 52622856259 | production answered with the earlier version, site and script |
 | Newest version again | 52625216626 | production answered with it |
+| The version of pull request 15 in production | 52635849223 | production answers with it, script and site |
 | Weekly check | 52626484097 | production answers, and a test result was public 0.2 s after its save |
 | Pictures of every screen, three widths and three languages | 52627054392 | looked at each screen at each width: phone in Spanish, tablet in English, laptop in Catalan |
 | First edition | 52619858865 and later | it still works, linked at the foot of the page |
@@ -58,6 +63,7 @@ A deployment failed twice with "No artifacts named pages-test", although the pac
 
 ## What is weak
 
+- **A save goes over 5 s now and then,** when Google is slow or the script reads everything again. The desk never waits for it.
 - **Registration takes 3 to 4 s to appear** on a slow phone. The aim was 2.5 s. It waits for the script of Google.
 - **The limit of readers is unknown.** 500 for one minute gave no error, and the address of Google is not an official service.
 - **A cell of the private Sheet with a wrong value** takes the default value, and only the panel says it. An ID with a typing error is not reported.
