@@ -63,6 +63,10 @@ Runs: 52632063233 (time of each part), 52632444432 (what the rows were), 5263385
 
 A deployment failed twice with "No artifacts named pages-test", although the package existed. It was a fault of GitHub. The deployment now tries again by itself.
 
+## The Daedo reader on real files
+
+On 2026-12-30 it read 1434 of 1434 real bouts of 2019 to 2023, and 1041 of 1041 of 2022 and 2023. Before, it refused 24 whose clocks do not agree. 26 bouts of 2022 and 2023 have a tie with different points, and the desk now asks for the winner.
+
 ## What is weak
 
 - **A save goes over 5 s now and then,** when Google is slow or the script reads everything again. The desk never waits for it.
@@ -71,6 +75,7 @@ A deployment failed twice with "No artifacts named pages-test", although the pac
 - **A cell of the private Sheet with a wrong value** takes the default value, and only the panel says it. An ID with a typing error is not reported.
 - **Two absent rivals who fought everything else:** nobody wins their bout.
 - **Files of the scoreboard** that come alone or are too big are not always kept.
+- **A Daedo round that was cut, without its end,** is left out, so the next one takes its place. Of the 1041 bouts, 6 have this in a round that is not the last. The referee must look at the points.
 - **Somebody who tries passwords** makes the entry of new devices slower. The devices already inside go on.
 - **Copies before a risky change stay in the Drive** with private data, until a person deletes them.
 - **In the Catalan panel, the log and some notices are in Spanish,** because the script writes them in the Sheet. The settings are in Catalan since pull request 13.

@@ -23,6 +23,8 @@
 - **[A]** The desk reads the public Sheet, like everybody, and only writes through the script. It is faster, and it keeps working while the script is busy.
 - **[A]** The version of a row is a hash of its content and not a counter. So a cell changed by hand also counts as a change.
 - **[A]** Statistics of a Daedo file are public with the bout. The files are not.
+- **[A]** Two Daedo files with the same original name are of one bout, whatever their clocks say. With a changed name, the clocks decide.
+- **[A]** A round that Daedo calls a tie although the points differ has no winner until the referee says it.
 - **[A]** The archive has the results and the names, and nothing private: no phone, email, note, birth date, licence or log of changes. The copies made before a risky change keep everything, and are deleted by hand.
 - **[A]** Each save says which people and which result its page showed. The script refuses it when the bout has others now, and "save mine" is no exception.
 - **[A]** From the day after the event the home page shows the champions, also when a bout has no result.
