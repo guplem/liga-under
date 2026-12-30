@@ -19,8 +19,8 @@ On the real script, in the same day:
 
 | Case | Time |
 | --- | --- |
-| One save alone | 4 to 5 s, and public less than 1 s later |
-| Ten saves in the same instant | the first in 4 s, half in 13 s, the last in 23 s |
+| One save alone, five in a row (run 52637062952) | 4.7, 5.8, 3.9, 3.3 and 3.3 s, and public less than 1 s later |
+| Ten saves in the same instant | the first in 4 s, half in 14 s, the last in 21 s |
 | A robot at 7 tables that types without rest | see the rehearsals in `progress.md` |
 
-A real event needs about 2 saves a minute in the whole hall. The robot makes about 25, so a queue like that should not appear. The referee never waits: the desk goes on and sends by itself.
+A real event needs about 2 saves a minute in the whole hall. The robot makes about 40, so a queue like that should not appear. The referee never waits: the desk goes on and sends by itself.

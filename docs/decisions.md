@@ -30,6 +30,8 @@
 - **[A]** Wrong passwords wait longer each time, up to 20 seconds, and the page tries again by itself. A longer block would let anybody keep the referees out.
 - **[A]** The privacy text of the competitors is `privacidad.html`. `privacy.html` and `terms.html` belong to the deployment app, and Google needs them.
 
+- **[A]** A save remembers the settings, the leagues and the competitors for 10 minutes at most, in the memory of the script. Every change from the panel or in a cell makes it read them again. Only a row deleted by hand can take those 10 minutes to be noticed by a save.
+- **[A]** A repeated key is looked for in the newest 2000 lines of the log. A whole event has fewer.
 - **[A]** Test and production share one web address, so everything that a browser keeps carries the name of its environment.
 - **[A]** A cell that cannot be read keeps its text until somebody changes it. The panel says which cell it is.
 - **[A]** Publishing closes the registration. A person added later appears in the summary as somebody without a league.
