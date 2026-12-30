@@ -33,6 +33,7 @@ export const deskShots: { name: string; moment: 'live' | 'registration'; path: s
   { name: 'desk-files-doubt', moment: 'live', path: 'mesa/', act: async (page) => {
     await open(page);
     await page.locator('.is-current button').click();
+    await page.locator('.points').first().waitFor();
     const [blue, red] = await page.locator('.result__sides .side__name').allTextContents();
     const files = daedoBout([['2-6'], ['10-14']], '1:RED;2:TIE;3:TIE;', { blue: blue!.toUpperCase(), red: red!.toUpperCase() });
     await page.locator('#csv-files').setInputFiles(files.map((file) => ({ name: file.name, mimeType: 'text/csv', buffer: Buffer.from(file.text) })));
