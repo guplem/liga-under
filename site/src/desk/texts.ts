@@ -38,6 +38,7 @@ const es = {
   form: {
     title: (n: number) => `Resultado del combate ${n}`, points: (side: string, round: number) => `Puntos de ${side}, asalto ${round}`,
     level: 'Empate a puntos: ¿quién gana el asalto?', wins: (side: string) => `Gana ${side}`, other: 'Ganó el otro (descalificación o retirada)', byPoints: 'Gana quien tiene más puntos',
+    doubt: 'El marcador lo dejó en empate, pero los puntos son distintos. ¿Quién ganó el asalto?', undecided: (round: number) => `Falta decir quién ganó el asalto ${round}.`,
     missing: 'Escribe los puntos de los dos lados.', third: 'Van 1-1: falta el tercer asalto.',
     winner: (side: string, name: string, score: string) => `Gana ${side}, ${name}, ${score}`, draw: 'Empate, 1-1',
     save: 'Guardar y pasar al siguiente', cancel: 'Volver a la lista', notStarted: 'Todavía no ha empezado: quitar «En curso»',
@@ -47,6 +48,7 @@ const es = {
     read: 'Archivos leídos. Comprueba los puntos y guarda.', swapped: 'En los archivos, azul y rojo están al revés.', turn: 'Girar los lados', turned: 'Lados girados. Comprueba los puntos y guarda.',
     different: (blue: string, red: string) => `Los nombres no son los de este combate. En los archivos: azul ${blue}, rojo ${red}. ¿Son los archivos buenos?`,
     unknown: 'Los archivos no dicen los nombres. Comprueba que son de este combate.', third: 'Los archivos tienen un tercer asalto. En la liga solo cuentan dos.', events: 'Falta el final de algún asalto. Comprueba los puntos.',
+    doubt: 'Archivos leídos. En algún asalto no está claro quién ganó: elígelo abajo y guarda.',
     noItems: 'Falta el otro archivo, el que termina en «matchLogItems». Añádelo o escribe los puntos a mano.', noLog: 'Falta el otro archivo, el que termina en «matchLog». Añádelo o escribe los puntos a mano.',
     mixed: 'Estos archivos no son del mismo combate. Elige otra vez los dos, o escribe los puntos a mano.', empty: 'El archivo está vacío. Escribe los puntos a mano.',
     unreadable: 'No se han podido leer, pero no pasa nada: hay una copia guardada. Escribe los puntos a mano.', tooBig: 'Estos archivos no parecen del marcador. Escribe los puntos a mano.',
@@ -93,6 +95,7 @@ const ca: typeof es = {
   form: {
     title: (n) => `Resultat del combat ${n}`, points: (side, round) => `Punts de ${side}, assalt ${round}`,
     level: 'Empat a punts: qui guanya l’assalt?', wins: (side) => `Guanya ${side}`, other: 'Va guanyar l’altre (desqualificació o retirada)', byPoints: 'Guanya qui té més punts',
+    doubt: 'El marcador el va deixar en empat, però els punts són diferents. Qui va guanyar l’assalt?', undecided: (round) => `Falta dir qui va guanyar l’assalt ${round}.`,
     missing: 'Escriu els punts dels dos costats.', third: 'Van 1-1: falta el tercer assalt.',
     winner: (side, name, score) => `Guanya ${side}, ${name}, ${score}`, draw: 'Empat, 1-1',
     save: 'Desa i passa al següent', cancel: 'Torna a la llista', notStarted: 'Encara no ha començat: treu «En curs»',
@@ -102,6 +105,7 @@ const ca: typeof es = {
     read: 'Fitxers llegits. Comprova els punts i desa.', swapped: 'Als fitxers, blau i vermell estan al revés.', turn: 'Gira els costats', turned: 'Costats girats. Comprova els punts i desa.',
     different: (blue, red) => `Els noms no són els d’aquest combat. Als fitxers: blau ${blue}, vermell ${red}. Són els fitxers bons?`,
     unknown: 'Els fitxers no diuen els noms. Comprova que són d’aquest combat.', third: 'Els fitxers tenen un tercer assalt. A la lliga només en compten dos.', events: 'Falta el final d’algun assalt. Comprova els punts.',
+    doubt: 'Fitxers llegits. En algun assalt no queda clar qui va guanyar: tria-ho a sota i desa.',
     noItems: 'Falta l’altre fitxer, el que acaba en «matchLogItems». Afegeix-lo o escriu els punts a mà.', noLog: 'Falta l’altre fitxer, el que acaba en «matchLog». Afegeix-lo o escriu els punts a mà.',
     mixed: 'Aquests fitxers no són del mateix combat. Torna a triar els dos, o escriu els punts a mà.', empty: 'El fitxer està buit. Escriu els punts a mà.',
     unreadable: 'No s’han pogut llegir, però no passa res: n’hi ha una còpia desada. Escriu els punts a mà.', tooBig: 'Aquests fitxers no semblen del marcador. Escriu els punts a mà.',

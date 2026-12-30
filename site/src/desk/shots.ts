@@ -1,5 +1,6 @@
 // Pictures of the desk for `tools/captures.ts`, with a script that answers what each one needs.
 import type { Page } from '@playwright/test';
+import { daedoBout } from '../../../shared/daedo/testing.ts';
 
 type Answer = Record<string, unknown> | 'none';
 /** Opens the desk again as a device that already chose the tatami 3. */
@@ -29,6 +30,15 @@ export const deskShots: { name: string; moment: 'live' | 'registration'; path: s
   { name: 'desk-tatamis', moment: 'live', path: 'mesa/', act: (page) => open(page, 'none', { session: { token: 't', until: null } }) },
   { name: 'desk-list', moment: 'live', path: 'mesa/', act: (page) => open(page) },
   { name: 'desk-form', moment: 'live', path: 'mesa/', act: async (page) => { await open(page); await write(page, '7', '3', '4', '4'); } },
+  { name: 'desk-files-doubt', moment: 'live', path: 'mesa/', act: async (page) => {
+    await open(page);
+    await page.locator('.is-current button').click();
+    await page.locator('.points').first().waitFor();
+    const [blue, red] = await page.locator('.result__sides .side__name').allTextContents();
+    const files = daedoBout([['2-6'], ['10-14']], '1:RED;2:TIE;3:TIE;', { blue: blue!.toUpperCase(), red: red!.toUpperCase() });
+    await page.locator('#csv-files').setInputFiles(files.map((file) => ({ name: file.name, mimeType: 'text/csv', buffer: Buffer.from(file.text) })));
+    await page.locator('.result__round .note--warn').waitFor();
+  } },
   { name: 'desk-list-pending', moment: 'live', path: 'mesa/', act: async (page) => { await open(page); await write(page, '7', '3', '4', '2'); await save(page); await page.waitForTimeout(300); } },
   { name: 'desk-conflict', moment: 'live', path: 'mesa/', act: async (page) => {
     await open(page);

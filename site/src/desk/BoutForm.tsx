@@ -9,6 +9,7 @@ import { keptStats } from '../data/stats.ts';
 import { peopleOf } from '../ui/Bout.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { saveBout, storeFiles } from './desk.ts';
+import { roundsShown, toDraft } from './rounds.ts';
 import { ResultForm } from './ResultForm.tsx';
 import { deskTexts } from './texts.ts';
 
@@ -53,6 +54,9 @@ export function BoutForm({ bout, rounds, live: now, overwrite = false, onDone, o
     const fought = seen.kind === 'league' ? found.bout.rounds.slice(0, 2) : found.bout.rounds;
     return turned ? fought.map(turnRound) : fought;
   }, [found, turned]);
+  // The form asks inside each round. A round that it does not show is not a doubt.
+  const doubtful = found?.doubtful ?? [];
+  const asks = doubtful.length > 0 && roundsShown(seen.kind, filled.map((round, i) => toDraft(round, doubtful.includes(i + 1)))) >= doubtful[0]!;
   const person = (side: Side) => live.competitors.get(side === 'blue' ? seen.blueId : seen.redId) ?? { name: '', surname: '' };
   const names = found && compareNames(found.bout, { blue: person('blue'), red: person('red') });
 
@@ -93,12 +97,12 @@ export function BoutForm({ bout, rounds, live: now, overwrite = false, onDone, o
   const swapped = !turned && names === 'swapped';
   const notes = !found ? [] : [
     names === 'different' && t.different(found.bout.blueName, found.bout.redName), names === 'unknown' && t.unknown,
-    seen.kind === 'league' && found.bout.rounds.length > 2 && t.third, found.warnings.includes('points-from-events') && t.events,
+    seen.kind === 'league' && found.bout.rounds.length > 2 && t.third, found.warnings.includes('points-from-events') && t.events, asks && t.doubt,
   ].filter((note) => note !== false);
   const failure = !reading ? message : reading.ok ? (found ? null : t.noItems) : { 'missing-log': t.noLog, 'different-bouts': t.mixed, empty: t.empty, 'unknown-format': t.unreadable }[reading.reason];
 
   return (
-    <ResultForm bout={seen} people={people} rounds={filled} onSave={save} onCancel={onCancel}
+    <ResultForm bout={seen} people={people} rounds={filled} doubtful={doubtful} onSave={save} onCancel={onCancel}
       onNotStarted={seen.status === 'ongoing' && !overwrite ? () => { saveBout(seen, 'scheduled', []); onDone(); } : undefined}>
       <div class={`csv ${over ? 'csv--over' : ''}`}>
         <input ref={picker} class="hidden-text" id="csv-files" type="file" multiple accept=".csv,text/csv" tabIndex={-1} aria-hidden="true" onChange={(event) => void take(event.currentTarget.files ?? [])} />

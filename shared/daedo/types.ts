@@ -10,15 +10,16 @@ export interface DaedoBout {
   /** Null when the items file is missing. */
   stats: BoutStats | null;
 }
-export type DaedoWarning = 'no-items' | 'round-without-winner' | 'points-from-events';
+export type DaedoWarning = 'no-items' | 'round-without-winner' | 'points-from-events' | 'tie-with-points';
 export type DaedoReading =
-  | { ok: true; bout: DaedoBout; warnings: DaedoWarning[] }
+  /** `doubtful` has the places in `bout.rounds`, from 1, that the file calls a tie although the points differ. A person decides them. */
+  | { ok: true; bout: DaedoBout; warnings: DaedoWarning[]; doubtful: number[] }
   | { ok: false; reason: 'empty' | 'unknown-format' | 'missing-log' | 'different-bouts' };
 
 /** The reader of one version of the files. */
 export interface DaedoFormat {
   /** Says which file of this version a table is, by its header row. */
   recognise(header: string[]): 'log' | 'items' | null;
-  /** Each table has its header row first. */
-  read(log: string[][], items: string[][] | null): DaedoReading;
+  /** Each table has its header row first. `sameName` is true when the names of the files say that they are of one bout. */
+  read(log: string[][], items: string[][] | null, sameName: boolean): DaedoReading;
 }
