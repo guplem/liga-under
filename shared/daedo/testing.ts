@@ -7,14 +7,14 @@ export const ITEMS = 'eventTime,roundNumber,roundTime,systemTime,matchLogItemTyp
 
 export const START = Date.UTC(2023, 2, 4, 10, 0, 0);
 /** A bout as Daedo writes it: the log has local time (here UTC+1), the items have epoch milliseconds. */
-export function daedoBout(rounds: [score: string, extra?: string[]][], winners: string, options: { separator?: string; start?: number; blue?: string; red?: string } = {}): DaedoFile[] {
-  const { separator = ',', start = START, blue = 'INVENTADA ROCA A.', red = '"FICTICIA, PONS B."' } = options;
+export function daedoBout(rounds: [score: string, extra?: string[]][], winners: string, options: { separator?: string; start?: number; blue?: string; red?: string; /** What both real names share. */ name?: string; /** How far the clock of the log is from the first round, in ms. */ early?: number; lasts?: number } = {}): DaedoFile[] {
+  const { separator = ',', start = START, blue = 'INVENTADA ROCA A.', red = '"FICTICIA, PONS B."', name, early = 0, lasts = 600000 } = options;
   const local = (time: number) => {
     const [y, m, d, h, min, s, ms] = new Date(time + 3600000).toISOString().split(/[-T:.Z]/);
     return `${d}/${m}/${y} ${h}:${min}:${s}:${ms}`;
   };
   const line = (cells: string[]) => cells.join(separator);
-  const values: Record<string, string> = { matchStartTime: local(start), matchEndTime: local(start + 600000), matchNumber: '104', roundsWinners: winners, blueAthleteName: blue, redAthleteName: red };
+  const values: Record<string, string> = { matchStartTime: local(start - early), matchEndTime: local(start - early + lasts), matchNumber: '104', roundsWinners: winners, blueAthleteName: blue, redAthleteName: red };
   const items: string[] = [];
   const item = (round: number, type: string, score: string) => {
     const row: Record<string, string> = { eventTime: String(start + items.length * 1000), roundNumber: String(round), matchLogItemType: type, score };
@@ -26,7 +26,7 @@ export function daedoBout(rounds: [score: string, extra?: string[]][], winners: 
     item(index + 1, 'END_ROUND', score);
   });
   return [
-    { name: 'b.csv', text: [line(ITEMS), ...items].join('\r\n') },
-    { name: 'a.csv', text: '\uFEFF' + [line(LOG), line(LOG.map((column) => values[column] ?? '0'))].join('\r\n') + '\r\n' },
+    { name: name ? `${name}-matchLogItems.csv` : 'b.csv', text: [line(ITEMS), ...items].join('\r\n') },
+    { name: name ? `${name}-matchLog.csv` : 'a.csv', text: '\uFEFF' + [line(LOG), line(LOG.map((column) => values[column] ?? '0'))].join('\r\n') + '\r\n' },
   ];
 }

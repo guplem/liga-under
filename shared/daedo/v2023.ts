@@ -20,7 +20,7 @@ function localTime(text: string): number {
 }
 
 /**
- * The items file has no bout number, so the times tell if both files are of one bout. The log has local time
+ * The items file has no bout number, so without the original names the times tell if both files are of one bout. The log has local time
  * and the items have epoch time: they differ by a time zone, which is a whole number of quarters of an hour.
  */
 function sameBout(log: Row, items: Row[]): boolean {
@@ -53,11 +53,11 @@ export const v2023: DaedoFormat = {
     return null;
   },
 
-  read(logTable, itemsTable) {
+  read(logTable, itemsTable, sameName) {
     const log = rowsOf(logTable)[0];
     if (!log) return { ok: false, reason: 'empty' };
     const items = itemsTable && rowsOf(itemsTable);
-    if (items && !sameBout(log, items)) return { ok: false, reason: 'different-bouts' };
+    if (items && !sameName && !sameBout(log, items)) return { ok: false, reason: 'different-bouts' };
 
     const chosen: (Side | null)[] = [];
     for (const [, number, winner] of log('roundsWinners').matchAll(/(\d+):(\w+)/g)) {
@@ -66,6 +66,7 @@ export const v2023: DaedoFormat = {
 
     const rounds: Round[] = [];
     const warnings = new Set<DaedoWarning>();
+    const doubtful: number[] = [];
     if (!items) warnings.add('no-items');
     const last = Math.max(chosen.length, ...(items ?? []).map((item) => Number(item('roundNumber')) || 0));
     // Without items, a "TIE" after the last won round is a round that was not fought.
@@ -85,6 +86,11 @@ export const v2023: DaedoFormat = {
       const byPoints = points.blue === points.red ? null : points.blue > points.red ? 'blue' : 'red';
       if (!winner && !byPoints) warnings.add('round-without-winner');
       rounds.push({ ...points, winner: winner === byPoints ? null : winner });
+      // The file names the round and gives it to nobody, but the points give it to one side.
+      if (chosen[number - 1] === null && byPoints) {
+        warnings.add('tie-with-points');
+        doubtful.push(rounds.length);
+      }
     }
 
     const number = Number.parseInt(log('matchNumber'), 10);
@@ -99,6 +105,7 @@ export const v2023: DaedoFormat = {
         stats: items && { blue: sideStats(items, 'BLUE'), red: sideStats(items, 'RED') },
       },
       warnings: [...warnings],
+      doubtful,
     };
   },
 };

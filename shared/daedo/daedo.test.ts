@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { compareNames, readDaedo, type DaedoBout, type DaedoFile } from './index.ts';
 import { daedoBout as bout, ITEMS, LOG, START } from './testing.ts';
 
-function read(files: DaedoFile[]): { bout: DaedoBout; warnings: string[] } {
+function read(files: DaedoFile[]): { bout: DaedoBout; warnings: string[]; doubtful: number[] } {
   const reading = readDaedo(files);
   if (!reading.ok) throw new Error(reading.reason);
   return reading;
@@ -53,6 +53,28 @@ describe('readDaedo', () => {
     const { bout: result, warnings } = read([cut, log!]);
     expect(result.rounds).toHaveLength(2);
     expect(warnings).toEqual(['points-from-events']);
+  });
+
+  it('believes the shared name of both files when their clocks do not agree', () => {
+    const name = '20230304100000-104';
+    const late = bout([['5-2'], ['4-1']], '1:BLUE;2:BLUE;', { name, early: 95000 });
+    const backwards = bout([['5-2'], ['4-1']], '1:BLUE;2:BLUE;', { name, lasts: -4 });
+    expect(read(late).bout.rounds).toHaveLength(2);
+    expect(read(backwards).bout.rounds).toHaveLength(2);
+    // A changed name proves nothing, unless a good copy of the same file is also there.
+    const copy = { ...late[1]!, name: `${name}-matchLog (1).csv` };
+    expect(readDaedo([late[0]!, copy])).toEqual({ ok: false, reason: 'different-bouts' });
+    expect(readDaedo([late[0]!, { ...late[1]!, name: '20230304100000-105-matchLog.csv' }])).toEqual({ ok: false, reason: 'different-bouts' });
+    expect(readDaedo([late[0]!, copy, late[1]!]).ok).toBe(true);
+  });
+
+  it('tells which fought rounds the file calls a tie although the points differ', () => {
+    const { bout: result, warnings, doubtful } = read(bout([['2-6'], ['10-14'], ['4-5']], '1:RED;2:TIE;3:TIE;'));
+    expect(result.rounds.map((round) => `${round.blue}-${round.red}`)).toEqual(['2-6', '10-14', '4-5']);
+    expect(doubtful).toEqual([2, 3]);
+    expect(warnings).toEqual(['tie-with-points']);
+    // Level points already ask for a winner, and a round that was not fought asks for nothing.
+    expect(read(bout([['5-2'], ['3-3']], '1:BLUE;2:TIE;3:TIE;'))).toMatchObject({ doubtful: [], warnings: ['round-without-winner'] });
   });
 
   it('says why it cannot read, and never throws', () => {

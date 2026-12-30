@@ -1,6 +1,11 @@
 // A club with a phone, and the organiser at the panel, as people use the pages.
+import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
+import { inventEvent } from '../shared/invented.ts';
 import type { Club, Competitor } from '../shared/model.ts';
+import { planEvent } from '../shared/planner.ts';
+import { drawnLeagues, planInput, SIX_TATAMIS } from '../tools/scene.ts';
+import type { scriptClient } from '../tools/script-client.ts';
 
 const main = (page: Page) => page.locator('main');
 
@@ -81,4 +86,18 @@ export async function drawByHand(page: Page, url: string, password: string, tata
   await page.locator('.draw-bar button', { hasText: 'Publicar' }).click({ timeout: 90_000 });
   await page.locator('dialog button[type=submit]').click();
   await expect(page.locator('.draw-bar button', { hasText: 'Dejar de publicar' })).toBeVisible({ timeout: 90_000 });
+}
+
+/** A small event of invented people, drawn, published and with the desks open, without the pages. */
+export async function publishInvented(admin: ReturnType<typeof scriptClient>, deskPassword: string) {
+  let state = await admin.call('admin.load', {});
+  await admin.call('admin.test', { action: 'fill', ...inventEvent({ seed: 3, clubs: 12, competitors: 70, config: state.config, weights: state.weights }) }, randomUUID());
+  state = await admin.call('admin.load', {});
+  const { leagues, members } = drawnLeagues(state);
+  const plan = planEvent(planInput({ config: state.config, competitors: state.competitors.map((person) => ({ ...person, leagueId: members[person.id] ?? '' })), leagues, tatamis: SIX_TATAMIS }));
+  if (!plan.ok) throw new Error(JSON.stringify(plan.problems));
+  await admin.call('admin.draw', { leagues, members, tatamis: SIX_TATAMIS, bouts: plan.bouts, summary: 'Prueba', force: false }, randomUUID());
+  await admin.call('admin.publish', { published: true });
+  await admin.call('admin.referee', { on: true, password: deskPassword });
+  return { plan };
 }
